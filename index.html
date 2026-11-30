@@ -2183,6 +2183,9 @@ function renderGiroLucrezia() {
   const socPed = allSoccide.find(s => s.nome === GL_PEDRONI);
   const socIng = allSoccide.find(s => s.nome === GL_INGRASSO);
   const bandePed = socPed ? allLotti.filter(l => l.soccida_id === socPed.id && l.attivo && l.codice_banda) : [];
+  // svezzamento interno Lucrezia, riaperto il 27/11/2026 (Ruben: "Lucrezia interno"): slot accanto a Pedroni
+  const socInt = allSoccide.find(s => s.nome === GL_SVEZZAMENTO);
+  const bandeInt = socInt ? allLotti.filter(l => l.soccida_id === socInt.id && l.attivo && l.codice_banda) : [];
   const bandeIng = socIng ? allLotti.filter(l => l.soccida_id === socIng.id && l.attivo && l.codice_banda) : [];
 
   const slotCard = (titolo, bande, nomeSito) => {
@@ -2201,6 +2204,7 @@ function renderGiroLucrezia() {
   let html = reminderHtml;
   html += `<div class="section-sep">Slot svezzamento</div><div class="soccide-list">`;
   html += slotCard('Pedroni', bandePed, GL_PEDRONI);
+  if(bandeInt.length || (socInt && socInt.attiva)) html += slotCard('Lucrezia (interno)', bandeInt, GL_SVEZZAMENTO);
   html += `</div>`;
   html += `<div class="section-sep">Slot ingrasso</div><div class="soccide-list">`;
   html += slotCard('Lucrezia (ingrasso)', bandeIng, GL_INGRASSO);
