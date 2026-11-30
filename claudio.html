@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Claudio">
 <meta name="theme-color" content="#1A1A18">
+<link rel="manifest" href="manifest-claudio.json">
+<link rel="apple-touch-icon" href="/img/icona-192.png">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <style>
@@ -218,6 +220,7 @@
     <button class="nav-btn active" id="nav-soccide" onclick="vaiA('soccide')">Soccide</button>
     <button class="nav-btn" id="nav-macelli" onclick="vaiA('macelli')">🏭 Macelli</button>
     <button class="nav-btn" id="nav-manuali" onclick="vaiA('manuali')">📚 Manuali</button>
+    <button class="nav-btn" id="nav-compiti" onclick="vaiA('compiti')">📅 Compiti</button>
   </div>
 </div>
 
@@ -226,6 +229,7 @@
 </div>
 
 <script src="lecorti-shared.js"></script>
+<script src="compiti.js"></script>
 <script>
 // Soccide di Claudio (dal 01/12/2026): nome nel DB → nome mostrato
 const SOCCIDE_MOSTRATE = ['FEROLDA', 'BATTAGLIOLA', 'BERTESAGO', 'SABBIONERA'];
@@ -311,16 +315,41 @@ function setNav(n) {
   document.getElementById('nav-soccide').classList.toggle('active', n === 'soccide');
   document.getElementById('nav-macelli').classList.toggle('active', n === 'macelli');
   document.getElementById('nav-manuali').classList.toggle('active', n === 'manuali');
+  document.getElementById('nav-compiti').classList.toggle('active', n === 'compiti');
 }
 // voce del menu: chiude il menu e cambia pagina con la stessa transizione delle schede
 function vaiA(n) {
   setNav(n);
+  vistaCompiti = false;
   const nav = document.getElementById('topbar-nav');
   if (!nav.classList.contains('collapsed')) toggleTopbarNav();
-  if (n === 'macelli') renderRubricaMacelli();
+  if (n === 'compiti') apriCompiti();
+  else if (n === 'macelli') renderRubricaMacelli();
   else if (n === 'manuali') apriManuali();
   else transizioneMandria(() => renderLista());
 }
+// ── COMPITI (30/11/2026): lavori fissati da Ruben (carichi, trasferimenti) con conferma e notifica sul telefono.
+// Modulo condiviso compiti.js. Il tocco sulla notifica apre claudio.html#compito-N.
+let vistaCompiti = false;
+function apriCompiti() {
+  setNav('compiti');
+  transizioneMandria(() => mostraCompiti());
+}
+function mostraCompiti() {
+  vistaCompiti = true;
+  soccidaAttiva = null;
+  document.getElementById('content').innerHTML = `<div class="detail-sticky-wrap">
+      <button class="back-btn" onclick="vistaCompiti = false; setNav('soccide'); transizioneMandria(() => renderLista())">← Soccide</button>
+      <div class="soccida-header"><div class="soccida-title">📅 COMPITI</div></div>
+    </div>
+    <div id="compiti-box"></div>`;
+  compitiRender(document.getElementById('compiti-box'));
+}
+window.addEventListener('hashchange', () => {
+  if (!compitiDaHash(location.hash)) return;
+  history.replaceState(null, '', location.pathname);
+  compitiCarica('CLAUDIO').then(() => apriCompiti());
+});
 function renderRubricaMacelli() {
   transizioneMandria(() => {
     soccidaAttiva = null;
@@ -437,13 +466,17 @@ async function loadAll() {
       <button class="incr-edit-btn" style="background:var(--text);" onclick="loadAll()">Riprova</button></div>`;
     return;
   }
+  await compitiCarica('CLAUDIO');
+  if (compitiDaHash(location.hash)) { history.replaceState(null, '', location.pathname); apriCompiti(); return; }
+  if (vistaCompiti) { mostraCompiti(); return; }
   if (soccidaAttiva) render(); else renderLista();
 }
 
 // ── LISTA SOCCIDE (come home di index) ──
 function renderLista() {
   soccidaAttiva = null;
-  const html = `<div class="soccida-card manuali" onclick="apriManuali()">
+  vistaCompiti = false;
+  const html = compitiCardHome('apriCompiti()') + `<div class="soccida-card manuali" onclick="apriManuali()">
       <div style="font-size:18px;line-height:1;">📚</div>
       <div class="soc-main"><div class="soc-nome">Manuali Le Corti</div><div class="soc-meta">biosicurezza, schede operative, DOP</div></div>
       <span class="soc-arrow">&#8250;</span>
