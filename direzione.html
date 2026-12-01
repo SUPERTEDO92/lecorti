@@ -291,6 +291,12 @@
   .switch-btn.on .switch-n { background: rgba(255,255,255,.18); }
   .dkpi.p4 { grid-template-columns: 1.4fr repeat(3, 1fr); }
   .dkpi.p1 { grid-template-columns: 1fr; }
+  .dkpi.p3m { grid-template-columns: repeat(3, 1fr); }
+  .mappa-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+  .mappa-apri { font-size: 12.5px; padding: 6px 12px; flex-shrink: 0; }
+  .mappa-img { display: block; width: 100%; max-height: 80vh; object-fit: contain; border-radius: 10px; border: 1px solid var(--line); cursor: zoom-in; background: #FFF; }
+  .mappa-pdf { display: block; width: 100%; height: 70vh; border: 1px solid var(--line); border-radius: 10px; background: #FFF; }
+  .mappa-pdf-m { display: none; width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg, #F5F3EE); font-family: var(--font); font-size: 14.5px; font-weight: 700; color: var(--ink); cursor: pointer; }
   .dkpi.p1 .kpi.big { grid-column: auto; }
   .lstat.l2 { grid-template-columns: repeat(2, 1fr); }
   .lstat.l2 .ms-v { font-size: 20px; }
@@ -402,7 +408,11 @@
     .wrap, .header-inner { padding-left: 16px; padding-right: 16px; }
     .dkpi, .dkpi.p4 { grid-template-columns: repeat(2, 1fr); }
     .switch { display: flex; }
-    .switch-btn { flex: 1; justify-content: center; padding: 10px 8px; font-size: 13px; white-space: normal; text-align: center; }
+    .switch-btn { flex: 1; justify-content: center; padding: 10px 6px; font-size: 12.5px; white-space: normal; text-align: center; flex-direction: column; gap: 4px; }
+    .dkpi.p3m { grid-template-columns: 1fr 1fr; }
+    .dkpi.p3m .kpi:first-child { grid-column: 1 / -1; }
+    .mappa-pdf { display: none; }
+    .mappa-pdf-m { display: block; }
     .lotti-grid { grid-template-columns: 1fr; }
     .kpi.big .kpi-v { font-size: 34px; }
     .mhead { grid-template-columns: 36px 1fr 1fr 22px; }
@@ -635,6 +645,8 @@ let ORDINE = 'capi';
 let ALLEVA_APERTO = null;
 let SVEZZ = null;       // dati grezzi per la pagina Svezzamenti e i capi presenti
 let VISTA_ALLEVA = 'carichi';
+let MAPPE = [];         // planimetrie/schemi dei capannoni (archivio_documenti, categoria soccide)
+let STALLE = [];        // soccide_stalle (capannoni con posti)
 const COLORI = {};
 
 function colore(nome) {
@@ -644,7 +656,7 @@ function colore(nome) {
 
 async function loadAll() {
   const [soccide, lotti, uscite, penali, acquisti, ingressi, uscTrasf, mortalita] = await Promise.all([
-    sb('soccide', '?select=id,nome,tipo,attiva&order=nome'),
+    sb('soccide', '?select=id,nome,tipo,attiva,capienza&order=nome'),
     sb('lotti', '?select=id,soccida_id,codice,data_ingresso,capi_entrati,kg_totali_ingresso,media_ingresso,incremento_giornaliero,lettera_dop,attivo,provenienza'),
     sb('uscite', '?select=id,lotto_id,soccida_nome,data_uscita,numero_ddt,macello,cessionario,capi,kg_totali,prezzo_kg,liquidazione,mancata_resa_kg,ddt_documento_id,liquidazione_documento_id&order=data_uscita'),
     sb('uscite_penali', '?select=uscita_id,causale,numero,valore'),
@@ -654,6 +666,15 @@ async function loadAll() {
     sb('mortalita', '?select=lotto_id,capi_morti'),
   ]);
   SVEZZ = { lotti, ingressi, ingressiAll: ingressi, uscTrasf, uscite, mortalita };
+  // mappe (documentale, categoria soccide) e stalle per la vista "Mappa e capienza" (01/12/2026)
+  try {
+    const [mappe, stalle] = await Promise.all([
+      sb('archivio_documenti', '?categoria=eq.soccide&documento_id=not.is.null&select=id,soccida_id,sottocategoria,titolo,documento_id,documenti(content_type,storage_path)&order=titolo.asc'),
+      sb('soccide_stalle', '?attiva=eq.true&select=soccida_id,nome,capacita,tipologia,ordine&order=ordine.asc'),
+    ]);
+    MAPPE = (Array.isArray(mappe) ? mappe : []).filter(m => /planimetri|mappa|capienz|schema/i.test((m.sottocategoria || '') + ' ' + (m.titolo || '')) && !/terreni|spandiment/i.test((m.sottocategoria || '') + ' ' + (m.titolo || '')));
+    STALLE = Array.isArray(stalle) ? stalle : [];
+  } catch (e) { MAPPE = []; STALLE = []; }
   // Ingressi nei lotti (acquisti da fornitori + trasferimenti tra soccide, lato ACQUISTO:
   // la riga gemella TRASFERIMENTO non si conta per non raddoppiare)
   ACQUISTI = acquisti.filter(a => a.capi > 0 && !ESCLUSE.includes((a.soccida_destinazione || '').toUpperCase()));
@@ -882,6 +903,7 @@ function renderAlleva(nome) {
       ${sv ? `<button class="switch-btn" data-v="carichi" onclick="setVista('carichi')">🍼 Entrati e usciti <span class="switch-n">${fmt(rSv ? rSv.entrati : 0)}</span></button>`
            : `<button class="switch-btn" data-v="carichi" onclick="setVista('carichi')">🚚 Carichi e liquidazioni <span class="switch-n">${fmt(lista.reduce((s, c) => s + c.capi, 0))}</span></button>`}
       <button class="switch-btn" data-v="presenti" onclick="setVista('presenti')">🐷 Capi presenti <span class="switch-n">${fmt(pres.presenti)}</span></button>
+      <button class="switch-btn" data-v="mappa" onclick="setVista('mappa')">🗺️ Mappa e capienza <span class="switch-n">${capienzaSoccida(nome).posti ? fmt(capienzaSoccida(nome).posti) : '—'}</span></button>
     </div>
     <div id="alleva-view"></div>`;
   posizionaSwitch(false);
@@ -904,8 +926,8 @@ function posizionaSwitch(anima) {
 window.addEventListener('resize', () => posizionaSwitch(false));
 function setVista(v) {
   if (v === VISTA_ALLEVA) return;
-  regAccesso('vista', ALLEVA_APERTO + ': ' + ({ carichi: isSvezz(ALLEVA_APERTO) ? 'Entrati e usciti' : 'Carichi e liquidazioni', presenti: 'Capi presenti' }[v] || v));
-  const ordine = { carichi: 0, presenti: 1, sanitario: 2 };
+  regAccesso('vista', ALLEVA_APERTO + ': ' + ({ carichi: isSvezz(ALLEVA_APERTO) ? 'Entrati e usciti' : 'Carichi e liquidazioni', presenti: 'Capi presenti', mappa: 'Mappa e capienza' }[v] || v));
+  const ordine = { carichi: 0, presenti: 1, mappa: 2, sanitario: 3 };
   const indietro = ordine[v] < ordine[VISTA_ALLEVA];
   VISTA_ALLEVA = v;
   posizionaSwitch(true);
@@ -920,6 +942,7 @@ function setVista(v) {
 function disegnaVista(cambio) {
   const box = document.getElementById('alleva-view');
   if (VISTA_ALLEVA === 'presenti') vistaPresenti(ALLEVA_APERTO, box);
+  else if (VISTA_ALLEVA === 'mappa') vistaMappa(ALLEVA_APERTO, box);
   else if (VISTA_ALLEVA === 'sanitario') vistaSanitario(ALLEVA_APERTO, box);
   else if (isSvezz(ALLEVA_APERTO)) vistaEntratiUsciti(ALLEVA_APERTO, box);
   else vistaCarichi(ALLEVA_APERTO, box);
@@ -975,6 +998,57 @@ function vistaCarichi(nome, el) {
     gsap.from('#alleva-view .dkpi .kpi', { opacity: 0, y: 16, duration: .45, stagger: .06, ease: 'power3.out', delay: .15 });
     gsap.from('#alleva-view .bar', { scaleY: 0, transformOrigin: 'bottom', duration: .6, stagger: .02, ease: 'power3.out', delay: .3 });
     gsap.from('#alleva-view tbody tr', { opacity: 0, x: -10, duration: .3, stagger: .015, delay: .4 });
+  }
+}
+
+// ── Mappa e capienza (01/12/2026, Ruben): posti dell'allevamento, occupazione e mappe dei capannoni ──
+// Capienza = soccide.capienza (dati di Ruben); se vuota, somma dei posti delle stalle (soccide_stalle).
+// Mappe = documentale categoria soccide (planimetrie, schemi capannoni): si aggiungono da sole quando se ne carica una nuova.
+function capienzaSoccida(nome) {
+  const soc = SOCCIDE.find(s => s.nome.toUpperCase() === nome);
+  const stalle = soc ? STALLE.filter(x => x.soccida_id === soc.id) : [];
+  const daStalle = stalle.reduce((t, x) => t + (x.capacita || 0), 0);
+  return { soc, stalle, posti: (soc && soc.capienza) || daStalle || null, fonte: soc && soc.capienza ? 'allevamento' : daStalle ? 'stalle' : null };
+}
+function vistaMappa(nome, el) {
+  const c0 = colore(nome);
+  const C = capienzaSoccida(nome);
+  const P = presentiSoccida(nome);
+  const occ = C.posti ? P.presenti / C.posti * 100 : null;
+  const mappe = C.soc ? MAPPE.filter(m => m.soccida_id === C.soc.id) : [];
+  let h = `<div class="dkpi p3m">
+    <div class="kpi" style="--c:${c0}"><div class="kpi-l">Capienza</div><div class="kpi-v">${C.posti ? num(C.posti, 0, ' posti') : '—'}</div><div class="kpi-s">${C.posti ? (C.fonte === 'stalle' ? 'somma dei capannoni' : 'posti dell\'allevamento') : 'da inserire'}</div></div>
+    <div class="kpi" style="--c:var(--green)"><div class="kpi-l">Capi presenti</div><div class="kpi-v">${num(P.presenti)}</div><div class="kpi-s">${P.righe.length ? P.righe.length + (P.righe.length === 1 ? ' lotto aperto' : ' lotti aperti') : 'nessun lotto aperto'}</div></div>
+    <div class="kpi" style="--c:var(--gold)"><div class="kpi-l">Occupazione</div><div class="kpi-v">${occ != null ? num(occ, 0, ' %') : '—'}</div><div class="kpi-s">${C.posti ? (P.presenti <= C.posti ? fmt(C.posti - P.presenti) + ' posti liberi' : fmt(P.presenti - C.posti) + ' capi oltre i posti') : 'serve la capienza'}</div></div>
+  </div>`;
+  if (C.posti) h += `<div class="panel" style="margin-bottom:20px"><div class="lbar" style="padding:0"><div class="lbar-l"><span>Capi presenti sui posti</span><span>${fmt(P.presenti)} / ${fmt(C.posti)}</span></div>
+      <div class="share" style="--c:${c0}"><div data-w="${Math.min(100, occ).toFixed(1)}"></div></div></div></div>`;
+  if (C.stalle.length) {
+    h += `<div class="panel" style="margin-bottom:20px"><div class="panel-t">Capannoni</div><div class="panel-s">Posti per capannone</div><div class="scroll"><table class="t">
+      <thead><tr><th class="l">Capannone</th><th class="l">Tipo</th><th>Posti</th></tr></thead><tbody>
+      ${C.stalle.map(x => `<tr><td class="txt l">${escHtml(x.nome)}</td><td class="txt l">${escHtml(x.tipologia || '')}</td><td>${x.capacita ? fmt(x.capacita) : '—'}</td></tr>`).join('')}
+      </tbody><tfoot><tr><td>Totale</td><td></td><td>${fmt(C.stalle.reduce((t, x) => t + (x.capacita || 0), 0))}</td></tr></tfoot></table></div></div>`;
+  }
+  if (!mappe.length) {
+    h += `<div class="panel"><div class="empty">Mappa non ancora caricata per questo allevamento.</div></div>`;
+  } else {
+    mappe.forEach(m => {
+      const url = urlDoc(m.documenti);
+      const tipo = (m.documenti && m.documenti.content_type) || '';
+      const img = /^image\//.test(tipo), pdf = /pdf/.test(tipo);
+      h += `<div class="panel mappa-panel" style="margin-bottom:20px"><div class="mappa-h"><div><div class="panel-t">${escHtml(m.titolo || 'Mappa')}</div><div class="panel-s" style="margin:0">${escHtml(m.sottocategoria || '')}</div></div>
+          <button class="doc-btn mappa-apri" onclick="apriDocumento(${m.documento_id})">Apri ↗</button></div>
+        ${url && img ? `<img class="mappa-img" src="${url}" alt="${escHtml(m.titolo || 'Mappa')}" loading="lazy" onclick="apriDocumento(${m.documento_id})">`
+          : url && pdf ? `<iframe class="mappa-pdf" src="${url}#view=FitH&toolbar=0" title="${escHtml(m.titolo || 'Mappa')}" loading="lazy"></iframe>
+            <button class="mappa-pdf-m" onclick="apriDocumento(${m.documento_id})">📄 Apri la mappa</button>` : ''}
+      </div>`;
+    });
+  }
+  el.innerHTML = h;
+  animaNumeri(el);
+  if (typeof gsap !== 'undefined') {
+    gsap.from('#alleva-view .dkpi .kpi', { opacity: 0, y: 16, duration: .45, stagger: .06, ease: 'power3.out', delay: .1 });
+    gsap.from('#alleva-view .panel', { opacity: 0, y: 20, duration: .5, stagger: .08, ease: 'power3.out', delay: .2, clearProps: 'transform,opacity' });
   }
 }
 
