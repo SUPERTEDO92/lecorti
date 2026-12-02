@@ -12,7 +12,7 @@ const CAR_TIPI = [
 ];
 const CAR_STATI = {
   CARICATO: ['att', '⏳ Caricato, da archiviare'],
-  ARCHIVIATO: ['ok', '✓ Archiviato'],
+  ARCHIVIATO: ['ok', '✓ Registrato'],
   DA_CONTROLLARE: ['warn', '⚠ Da controllare'],
   SCARTATO: ['resp', 'Scartato'],
 };
@@ -42,6 +42,11 @@ const CAR_STATI = {
   .car-ok { text-align:center; padding:26px 14px; }
   .car-ok .spunta { width:84px; height:84px; border-radius:42px; background:var(--green); color:#FFF; font-size:50px; line-height:84px; margin:0 auto 14px; animation: carPop .5s ease; }
   @keyframes carPop { 0% { transform:scale(.2); opacity:0; } 70% { transform:scale(1.12); } 100% { transform:scale(1); opacity:1; } }
+  .car-reg { margin:14px auto 0; max-width:420px; text-align:left; border-radius:var(--radius,6px); padding:11px 13px; font-size:13.5px; line-height:1.4; }
+  .car-reg small { display:block; font-size:12px; opacity:.85; margin-top:4px; }
+  .car-reg.att { background:var(--amber-bg); color:var(--amber); }
+  .car-reg.ok { background:var(--green-bg); color:var(--green); }
+  .car-reg.warn { background:var(--red-bg); color:var(--red); }
   .car-err { background:var(--red-bg); color:var(--red); border-radius:var(--radius,6px); padding:12px; font-size:13.5px; margin-bottom:12px; }
   .car-riga { display:flex; gap:10px; align-items:flex-start; background:#FFF; border:0.5px solid var(--border); border-radius:var(--radius-lg,10px); padding:12px; margin-bottom:8px; }
   .car-riga.nuovo { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent2) inset; }
@@ -258,9 +263,34 @@ function _carMostraOk(j, soc) {
       <div style="font-size:18px;font-weight:500;">Documento caricato</div>
       <div class="car-meta" style="font-size:13.5px;margin-top:6px;">${_carE(soc.etichetta || soc.nome || j.soccida || '')}
 <br>Salvato e controllato. Ruben riceve la notifica.</div>
+      <div class="car-reg att" id="car-reg">⏳ Lo sto registrando nel gestionale…</div>
       <button class="car-invia" style="margin-top:18px;" onclick="caricamentiRender()">📤 Carica un altro documento</button>
     </div>${_carElenco()}`;
   if (navigator.vibrate) navigator.vibrate(120);
+  _carSegui(j.id, Date.now());
+}
+
+// dopo il caricamento: lettura + registrazione nel gestionale (elabora-caricato) in meno di un minuto → esito in diretta
+async function _carSegui(id, inizio) {
+  const box = document.getElementById('car-reg');
+  if (!box) return;   // ha cambiato pagina
+  let c = null;
+  try { c = (await sb('v_documenti_caricati', `?id=eq.${id}&select=id,stato,collegato_a,esito`))[0]; } catch (e) { c = null; }
+  if (c && c.stato !== 'CARICATO') {
+    box.className = 'car-reg ' + (c.stato === 'ARCHIVIATO' ? 'ok' : 'warn');
+    box.innerHTML = c.stato === 'ARCHIVIATO'
+      ? `✓ Registrato: ${_carE(c.collegato_a || '')}${c.esito ? `<small>${_carE(c.esito)}</small>` : ''}<small>Puoi già vederlo nella scheda dell'allevamento.</small>`
+      : `⚠ Non registrato in automatico: ${_carE(c.esito || '')}<small>Il documento è salvato: Ruben lo sistema.</small>`;
+    await caricamentiCarica(Caricamenti.resp);
+    Caricamenti.daRicaricare = true;   // tornando alle soccide la pagina rilegge i dati (presenti, uscite, lotti nuovi)
+    return;
+  }
+  if (Date.now() - inizio > 150000) {
+    box.className = 'car-reg att';
+    box.innerHTML = `⏳ Ci sta mettendo più del solito: il documento è salvato, la registrazione arriva tra poco.`;
+    return;
+  }
+  setTimeout(() => _carSegui(id, inizio), 4000);
 }
 
 // ── PAGINA DI RUBEN: tutti i caricamenti, i nuovi in cima ──

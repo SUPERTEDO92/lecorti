@@ -333,7 +333,11 @@ function vaiA(n) {
   else if (n === 'carica') apriCarica();
   else if (n === 'macelli') renderRubricaMacelli();
   else if (n === 'manuali') apriManuali();
-  else transizioneMandria(() => renderLista());
+  else transizioneMandria(() => tornaSoccide());
+}
+// dopo un documento registrato in automatico i dati vanno riletti (presenti scalati, lotto nuovo...)
+function tornaSoccide() {
+  if (Caricamenti.daRicaricare) { Caricamenti.daRicaricare = false; loadAll(); } else renderLista();
 }
 // ── COMPITI (30/11/2026): lavori fissati da Ruben (carichi, trasferimenti) con conferma e notifica sul telefono.
 // Modulo condiviso compiti.js. Il tocco sulla notifica apre claudio.html#compito-N.
@@ -364,7 +368,7 @@ function mostraCarica() {
   vistaCompiti = false;
   soccidaAttiva = null;
   document.getElementById('content').innerHTML = `<div class="detail-sticky-wrap">
-      <button class="back-btn" onclick="vistaCarica = false; setNav('soccide'); transizioneMandria(() => renderLista())">← Soccide</button>
+      <button class="back-btn" onclick="vistaCarica = false; setNav('soccide'); transizioneMandria(() => tornaSoccide())">← Soccide</button>
       <div class="soccida-header"><div class="soccida-title">📤 CARICA DOCUMENTO</div></div>
     </div>
     <div id="carica-box"></div>`;
