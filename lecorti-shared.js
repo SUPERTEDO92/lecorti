@@ -626,3 +626,42 @@ const StalleMort = {
     return (this._occupazione(d, data)[this.sel] || []).find(p => p.lotto_id === this.lottoId)?.lettera || null;
   },
 };
+
+// ── SINTESI REFERTO (02/12/2026, Ruben: "basta una o 2 cose principali, poi uno apre il PDF") ──
+// Solo i patogeni trovati positivi (al massimo 2 + "e altri N"), il dettaglio resta nel PDF.
+// Usata da samuele.html e claudio.html. Ritorna { esito: 'pos'|'les'|'corso'|'neg', testo }.
+const REFERTO_AGENTI = [
+  [/brachyspira\s+hyodysenteriae/i, 'Brachyspira hyodysenteriae'], [/brachyspira\s+pilosicoli/i, 'Brachyspira pilosicoli'],
+  [/brachyspira\s+intermedia/i, 'Brachyspira intermedia'], [/brachyspira\s+innocens|murdochii/i, 'Brachyspira innocens'],
+  [/brachyspira/i, 'Brachyspira spp.'], [/lawsonia/i, 'Lawsonia'],
+  [/(escherichia\s+|e\.?\s*)coli\s+emolitic/i, 'E. coli emolitico'], [/escherichia\s+coli|e\.\s*coli/i, 'E. coli'],
+  [/salmonell/i, 'Salmonella'], [/clostrid/i, 'Clostridium'], [/streptococc/i, 'Streptococcus suis'],
+  [/mycoplasma\s+hyorhinis/i, 'Mycoplasma hyorhinis'], [/mycoplasma/i, 'Mycoplasma hyopneumoniae'],
+  [/glaesserella|haemophil/i, 'Glaesserella parasuis'], [/actinobac/i, 'Actinobacillus'], [/pasteurell/i, 'Pasteurella'],
+  [/trueperella/i, 'Trueperella'], [/\bprrs\b/i, 'PRRS'], [/pcv\s*2|circovirus/i, 'Circovirus PCV2'],
+  [/influenza/i, 'Influenza A'], [/encefalomiocardit|emcv/i, 'Encefalomiocardite (EMCV)'], [/rotavirus/i, 'Rotavirus'],
+];
+function sintesiReferto(r) {
+  const t = String(r.patologia || '');
+  // tolgo l'elenco dei negativi, gli esami in corso e l'antibiogramma
+  const resto = t.replace(/negativi:[^—]*/gi, '').replace(/in corso:?[^—]*/gi, '').replace(/antibiogramma[^—]*/gi, '')
+    .replace(/quoziente mic[^—]*/gi, '');
+  const NEG = /non\s+(dimostrat|rilevat|isolat|evidenziat)|negativ|assent/i;
+  const nomi = [];
+  const POSPAROLE = /positiv|rilevat|dimostrat|isolat|copie/i;
+  // blocco tra due "—" che dice "negativi" senza nessuna parola di positività = tutto negativo ("Influenza A, Mycoplasma e PRRS negativi")
+  const blocchi = resto.split('—').filter(b => !(NEG.test(b) && !POSPAROLE.test(b.replace(/non\s+\S+/gi, ''))));
+  for (const seg of blocchi.join(',').split(/;|,(?![^(]*\))/)) {
+    if (NEG.test(seg)) continue;
+    const ag = REFERTO_AGENTI.find(([re]) => re.test(seg));
+    if (ag && !nomi.includes(ag[1])) nomi.push(ag[1]);
+  }
+  // il nome generico non serve se c'è già quello preciso (Brachyspira spp. / E. coli)
+  const finali = nomi.filter(n => !(n === 'Brachyspira spp.' && nomi.some(m => m.startsWith('Brachyspira ') && m !== n))
+    && !(n === 'E. coli' && nomi.includes('E. coli emolitico')));
+  const lesioni = /polmonit|splenomeg|pleurit|pericardit|lesion|enterit|artrit|peritonit|edema|congestion/i.test(blocchi.join(','));
+  if (finali.length) return { esito: 'pos', testo: finali.slice(0, 2).join(', ') + (finali.length > 2 ? ` e altri ${finali.length - 2}` : '') };
+  if (/in corso/i.test(t)) return { esito: 'corso', testo: 'esami in corso' };
+  if (lesioni) return { esito: 'les', testo: 'lesioni, nessun agente trovato' };
+  return { esito: 'neg', testo: 'tutto negativo' };
+}

@@ -843,9 +843,12 @@ function render() {
     if (refLotto.length) {
       html += `<div class="lista-scroll note">` + refLotto.map(r => `<div style="padding:8px 10px;background:var(--bg2);border-radius:var(--radius);margin-bottom:4px;border:0.5px solid var(--border);">
           ${etichettaEreditata(r, 'Referto')}
-          <div style="font-size:10px;color:var(--text2);font-family:var(--mono);">${fmtDate(r.data_referto)}</div>
-          <div style="font-size:12px;margin-top:2px;overflow-wrap:anywhere;">${esc(r.patologia || '—')}</div>
-          ${r.referto_documento_id ? `<button onclick="apriDocumento(${r.referto_documento_id})" style="margin-top:6px;background:#FFF;border:0.5px solid var(--border);border-radius:10px;padding:3px 10px;font-size:11px;color:var(--text2);cursor:pointer;font-family:var(--font);">📄 Apri referto PDF</button>` : ''}
+          ${(() => { const sr = sintesiReferto(r); const st = { pos: ['var(--red-bg)', 'var(--red)', 'Positivo'], les: ['var(--amber-bg)', 'var(--amber)', 'Lesioni'], corso: ['var(--amber-bg)', 'var(--amber)', 'In corso'], neg: ['var(--green-bg)', 'var(--green)', 'Negativo'] }[sr.esito];
+            return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span style="font-size:11px;color:var(--text2);font-family:var(--mono);">${fmtDate(r.data_referto)}</span>
+              <span style="font-size:11px;font-weight:600;padding:2px 9px;border-radius:12px;background:${st[0]};color:${st[1]};">${st[2]}</span></div>
+            <div style="font-size:13.5px;margin-top:4px;font-weight:500;">${esc(sr.testo)}</div>`; })()}
+          ${r.referto_documento_id ? `<button onclick="apriDocumento(${r.referto_documento_id})" style="margin-top:8px;background:#FFF;border:0.5px solid var(--border);border-radius:10px;padding:7px 12px;font-size:12.5px;color:var(--text);cursor:pointer;font-family:var(--font);">📄 Apri referto PDF</button>` : ''}
         </div>`).join('') + `</div>`;
     } else {
       html += `<div class="empty">Nessun referto IZS registrato.</div>`;
