@@ -86,7 +86,7 @@ async function caricamentiCarica(resp, soccide) {
   const dal = new Date(Date.now() - 30 * 86400000).toISOString();
   const filtro = resp === 'RUBEN' ? '' : `&responsabile=eq.${resp}`;
   try {
-    const l = await sb('v_documenti_caricati', `?created_at=gte.${dal}${filtro}&order=created_at.desc&limit=200`);
+    const l = await sb('v_documenti_caricati', `?created_at=gte.${dal}&stato=neq.SCARTATO${filtro}&order=created_at.desc&limit=200`);
     Caricamenti.lista = Array.isArray(l) ? l : [];
     Caricamenti.caricati = true;
   } catch (e) { Caricamenti.lista = []; Caricamenti.caricati = false; }
