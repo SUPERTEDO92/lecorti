@@ -128,7 +128,7 @@ function caricamentiRender(el) {
       </div>
       <div class="car-anteprime">${C.files.map((f, i) => `<div class="car-ant">${f.anteprima ? `<img src="${f.anteprima}" alt="">` : `📄<br>${_carE(f.nome.slice(0, 18))}`}
         <button onclick="caricamentiTogli(${i})" aria-label="Togli">×</button></div>`).join('')}</div>
-      ${C.files.length ? `<div class="car-meta" style="margin:-4px 0 12px;">Un documento con più pagine? Aggiungi tutte le foto qui: partono insieme.</div>` : ''}
+      ${C.files.length ? `<div class="car-meta" style="margin:-4px 0 12px;">Un documento con più pagine? Aggiungi qui tutte le foto: diventano un unico PDF.</div>` : ''}
       <div class="car-lbl">Nota (facoltativa)</div>
       <input class="car-nota" id="car-nota" maxlength="300" placeholder="es. DDT 14 carico di stamattina" value="${_carE(C.nota || '')}" oninput="Caricamenti.nota=this.value">
       <div id="car-err"></div>
@@ -150,6 +150,11 @@ function _carRiga(c, ruben) {
   const dove = c.stato === 'ARCHIVIATO' && c.collegato_a ? `<div class="car-dove">📁 ${_carE(c.collegato_a)}</div>`
     : c.stato === 'DA_CONTROLLARE' && c.esito ? `<div class="car-dove" style="color:var(--red);">${_carE(c.esito)}</div>`
     : c.esito ? `<div class="car-dove">${_carE(c.esito)}</div>` : '';
+  // cosa ha letto Claude appena caricato (solo per Ruben, finché la riconciliazione non l'ha archiviato)
+  const L = c.lettura || null;
+  const letto = ruben && L && c.stato === 'CARICATO' ? `<div class="car-dove" style="color:var(--text2);">🔎 ${_carE(L.descrizione || '')}${
+      [L.numero && 'n. ' + L.numero, L.data && L.data.split('-').reverse().join('/'), L.capi && L.capi + ' capi', L.kg && Number(L.kg).toLocaleString('it-IT') + ' kg']
+        .filter(Boolean).map(x => ' · ' + _carE(x)).join('')}${L.leggibile === false ? ' · <b style="color:var(--red);">poco leggibile</b>' : ''}</div>` : '';
   const nuovo = ruben && !c.visto_ruben_at;
   return `<div class="car-riga${nuovo ? ' nuovo' : ''}" id="car-${c.id}">
       <div class="car-ico">${_carTipo(c.tipo).split(' ')[0]}</div>
@@ -157,7 +162,7 @@ function _carRiga(c, ruben) {
         <div class="car-tit">${_carE(_carTipo(c.tipo).replace(/^\S+\s/, ''))} · ${_carE(c.soccida || '')}</div>
         <div class="car-meta">${_carQuando(c.created_at)}${ruben ? ` · da <b>${_carE(c.responsabile_nome || c.responsabile)}</b>` : ''}${files.length > 1 ? ` · ${files.length} file` : ''}</div>
         ${c.nota ? `<div class="car-dove">“${_carE(c.nota)}”</div>` : ''}
-        ${dove}
+        ${dove}${letto}
         <div class="car-azioni"><span class="car-stato ${cls}">${txt}</span>${docs}
           ${nuovo ? `<button class="car-doc" style="background:var(--text);color:#F5F3EE;" onclick="caricamentiVisto(${c.id}, this)">✓ Visto</button>` : ''}</div>
       </div>
@@ -249,7 +254,7 @@ function _carMostraOk(j, soc) {
       <div class="spunta">✓</div>
       <div style="font-size:18px;font-weight:500;">Documento caricato</div>
       <div class="car-meta" style="font-size:13.5px;margin-top:6px;">${_carE(_carTipo(j.tipo).replace(/^\S+\s/, ''))} · ${_carE(soc.etichetta || soc.nome || j.soccida || '')}
-        ${j.documento_ids && j.documento_ids.length > 1 ? ` · ${j.documento_ids.length} file` : ''}<br>Salvato e controllato. Ruben riceve la notifica.</div>
+<br>Salvato e controllato. Ruben riceve la notifica.</div>
       <button class="car-invia" style="margin-top:18px;" onclick="caricamentiRender()">📤 Carica un altro documento</button>
     </div>${_carElenco()}`;
   if (navigator.vibrate) navigator.vibrate(120);
