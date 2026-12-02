@@ -6,8 +6,9 @@
 // Usato da samuele.html, claudio.html (Caricamenti.resp = 'SAMUELE' / 'CLAUDIO') e index.html ('RUBEN').
 // Serve lecorti-shared.js prima (SUPABASE_URL, SUPABASE_KEY, sb, escHtml, showToast, apriDocumento).
 const Caricamenti = { resp: null, lista: [], soccide: [], caricati: false, el: null, evidenzia: null, tipo: null, soccidaId: null, files: [] };
+// il tipo non lo sceglie il responsabile (Ruben 02/12/2026): lo riconosce Claude leggendo il documento (leggi-caricato)
 const CAR_TIPI = [
-  ['DDT', '🚚 DDT'], ['REFERTO', '🩺 Referto'], ['CONTEGGIO', '⚖️ Conteggio / pesata'], ['FATTURA', '🧾 Fattura'], ['ALTRO', '📄 Altro'],
+  ['DDT', '🚚 DDT'], ['REFERTO', '🩺 Referto'], ['CONTEGGIO', '⚖️ Conteggio / pesata'], ['FATTURA', '🧾 Fattura'], ['ALTRO', '📄 Documento'],
 ];
 const CAR_STATI = {
   CARICATO: ['att', '⏳ Caricato, da archiviare'],
@@ -18,6 +19,11 @@ const CAR_STATI = {
 
 (function caricamentiCss() {
   const css = `
+  .car-home { display:block; width:100%; box-sizing:border-box; text-align:center; background:var(--green); color:#FFF; border:none; border-radius:var(--radius-lg,10px);
+    padding:16px 14px 14px; margin-bottom:8px; cursor:pointer; font-family:var(--font); box-shadow:0 2px 8px rgba(0,0,0,.12); }
+  .car-home:active { transform:scale(.98); }
+  .car-home .t { font-size:16px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
+  .car-home .s { font-size:12.5px; opacity:.85; margin-top:4px; }
   .car-box { background:#FFF; border:0.5px solid var(--border); border-radius:var(--radius-lg,10px); padding:14px; margin-bottom:14px; }
   .car-lbl { font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--text2); margin:4px 0 8px; }
   .car-chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
@@ -100,11 +106,10 @@ function caricamentiCardHome(onclick) {
       ${badge}<span class="soc-arrow">&#8250;</span>
     </div>`;
   }
-  return `<div class="soccida-card" onclick="${onclick}" style="margin-bottom:8px;background:var(--green-bg);border-color:#B8DCC6;">
-      <div style="font-size:18px;line-height:1;">📤</div>
-      <div class="soc-main"><div class="soc-nome">Carica documento</div><div class="soc-meta">DDT, referti, conteggi: foto o PDF</div></div>
-      <span class="soc-arrow">&#8250;</span>
-    </div>`;
+  return `<button class="car-home" onclick="${onclick}">
+      <div class="t">📤 Carica documento</div>
+      <div class="s">DDT, referti, modelli 4: fai la foto o scegli il PDF</div>
+    </button>`;
 }
 
 // ── PAGINA DEL RESPONSABILE: modulo di caricamento + i suoi ultimi caricamenti ──
@@ -115,13 +120,11 @@ function caricamentiRender(el) {
   if (Caricamenti.resp === 'RUBEN') return _carRenderRuben(el);
   const C = Caricamenti;
   if (!C.soccidaId && C.soccide.length === 1) C.soccidaId = C.soccide[0].id;
-  const pronto = C.tipo && C.soccidaId && C.files.length;
+  const pronto = C.soccidaId && C.files.length;
   el.innerHTML = `<div class="car-box" id="car-form">
-      <div class="car-lbl">1 · Che documento è</div>
-      <div class="car-chips">${CAR_TIPI.map(([k, t]) => `<button class="car-chip${C.tipo === k ? ' sel' : ''}" onclick="caricamentiScegli('tipo','${k}')">${t}</button>`).join('')}</div>
-      <div class="car-lbl">2 · Allevamento</div>
+      <div class="car-lbl">1 · Allevamento</div>
       <div class="car-chips">${C.soccide.map(s => `<button class="car-chip${C.soccidaId === s.id ? ' sel' : ''}" onclick="caricamentiScegli('soccida',${s.id})">${_carE(s.etichetta || s.nome)}</button>`).join('')}</div>
-      <div class="car-lbl">3 · Foto o PDF${C.files.length ? ` (${C.files.length})` : ''}</div>
+      <div class="car-lbl">2 · Foto o PDF${C.files.length ? ` (${C.files.length})` : ''}</div>
       <div class="car-file-btns">
         <label>📷 Scatta foto<input type="file" accept="image/*" capture="environment" onchange="caricamentiAggiungi(this)"></label>
         <label>📎 Scegli file<input type="file" accept="image/*,application/pdf" multiple onchange="caricamentiAggiungi(this)"></label>
@@ -132,7 +135,7 @@ function caricamentiRender(el) {
       <div class="car-lbl">Nota (facoltativa)</div>
       <input class="car-nota" id="car-nota" maxlength="300" placeholder="es. DDT 14 carico di stamattina" value="${_carE(C.nota || '')}" oninput="Caricamenti.nota=this.value">
       <div id="car-err"></div>
-      <button class="car-invia" id="car-invia" ${pronto ? '' : 'disabled'} onclick="caricamentiInvia(this)">${pronto ? '📤 Carica' : 'Scegli tipo, allevamento e file'}</button>
+      <button class="car-invia" id="car-invia" ${pronto ? '' : 'disabled'} onclick="caricamentiInvia(this)">${pronto ? '📤 Carica' : 'Scegli allevamento e foto'}</button>
     </div>
     ${_carElenco()}`;
 }
@@ -220,7 +223,7 @@ function _carDispositivo() {
 
 async function caricamentiInvia(btn) {
   const C = Caricamenti;
-  if (!C.tipo || !C.soccidaId || !C.files.length) return;
+  if (!C.soccidaId || !C.files.length) return;
   btn.disabled = true; btn.textContent = 'Caricamento…';
   const err = document.getElementById('car-err');
   if (err) err.innerHTML = '';
@@ -231,14 +234,14 @@ async function caricamentiInvia(btn) {
     const r = await fetch(`${SUPABASE_URL}/functions/v1/carica-dal-campo`, {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ responsabile: C.resp, soccida_id: C.soccidaId, tipo: C.tipo, nota: C.nota || '',
+      body: JSON.stringify({ responsabile: C.resp, soccida_id: C.soccidaId, nota: C.nota || '',
         dispositivo: _carDispositivo(), client_id: C.clientId, files }),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.ok) throw new Error(j.error || `errore ${r.status}`);
     const soc = (C.soccide.find(s => s.id === C.soccidaId) || {});
     C.files.forEach(f => f.anteprima && URL.revokeObjectURL(f.anteprima));
-    Object.assign(C, { tipo: null, files: [], nota: '', clientId: null, soccidaId: C.soccide.length === 1 ? C.soccidaId : null });
+    Object.assign(C, { files: [], nota: '', clientId: null, soccidaId: C.soccide.length === 1 ? C.soccidaId : null });
     await caricamentiCarica(C.resp);
     _carMostraOk(j, soc);
   } catch (e) {
@@ -253,7 +256,7 @@ function _carMostraOk(j, soc) {
   el.innerHTML = `<div class="car-box car-ok">
       <div class="spunta">✓</div>
       <div style="font-size:18px;font-weight:500;">Documento caricato</div>
-      <div class="car-meta" style="font-size:13.5px;margin-top:6px;">${_carE(_carTipo(j.tipo).replace(/^\S+\s/, ''))} · ${_carE(soc.etichetta || soc.nome || j.soccida || '')}
+      <div class="car-meta" style="font-size:13.5px;margin-top:6px;">${_carE(soc.etichetta || soc.nome || j.soccida || '')}
 <br>Salvato e controllato. Ruben riceve la notifica.</div>
       <button class="car-invia" style="margin-top:18px;" onclick="caricamentiRender()">📤 Carica un altro documento</button>
     </div>${_carElenco()}`;
