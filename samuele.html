@@ -81,6 +81,9 @@
   .tatuaggio .soccida-card .soc-arrow { transition: transform .25s ease; }
   .tatuaggio.aperto .soccida-card { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
   .tatuaggio.aperto .soccida-card .soc-arrow { transform: rotate(90deg); }
+  .tatuaggio > .soccida-card { background: #E2E0DA; border-color: #CFCBC2; }
+  .tatuaggio > .soccida-card .soc-nome { color: var(--text2); }
+  .tatuaggio > .soccida-card .soc-meta { color: var(--text3); }
   .tat-corpo { display: none; background: #FFF; border: 0.5px solid var(--border); border-top: none; border-radius: 0 0 var(--radius-lg) var(--radius-lg); padding: 8px 10px 10px; }
   .tatuaggio.aperto .tat-corpo { display: block; }
   .tat-griglia { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -543,7 +546,7 @@ function renderLista() {
   const nPesi = allDaPesare.filter(m => m.quantita_provvisoria).length;
   vistaCompiti = false;
   vistaCarica = false;
-  const html = caricamentiCardHome('apriCarica()') + compitiCardHome('apriCompiti()') + (nPesi ? `<div class="soccida-card" onclick="apriPesi()" style="background:var(--amber-bg);border-color:#E8C88A;margin-bottom:8px;">
+  const html = caricamentiCardHome('apriCarica()') + compitiCardHome('apriCompiti()', true) + (nPesi ? `<div class="soccida-card" onclick="apriPesi()" style="background:var(--amber-bg);border-color:#E8C88A;margin-bottom:8px;">
       <div style="font-size:18px;line-height:1;">⚖️</div>
       <div class="soc-main"><div class="soc-nome">Pesi mangime da inserire</div><div class="soc-meta">bolle a 1 kg delle tue soccide</div></div>
       <span class="soc-badge badge-amber">${nPesi}</span>

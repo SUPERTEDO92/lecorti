@@ -81,6 +81,9 @@
   .tatuaggio .soccida-card .soc-arrow { transition: transform .25s ease; }
   .tatuaggio.aperto .soccida-card { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
   .tatuaggio.aperto .soccida-card .soc-arrow { transform: rotate(90deg); }
+  .tatuaggio > .soccida-card { background: #E2E0DA; border-color: #CFCBC2; }
+  .tatuaggio > .soccida-card .soc-nome { color: var(--text2); }
+  .tatuaggio > .soccida-card .soc-meta { color: var(--text3); }
   .tat-corpo { display: none; background: #FFF; border: 0.5px solid var(--border); border-top: none; border-radius: 0 0 var(--radius-lg) var(--radius-lg); padding: 8px 10px 10px; }
   .tatuaggio.aperto .tat-corpo { display: block; }
   .tat-griglia { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -524,7 +527,7 @@ function renderLista() {
   soccidaAttiva = null;
   vistaCompiti = false;
   vistaCarica = false;
-  const html = caricamentiCardHome('apriCarica()') + compitiCardHome('apriCompiti()') + `<div class="soccide-list">${SOCCIDE_MOSTRATE.map(nome => {
+  const html = caricamentiCardHome('apriCarica()') + compitiCardHome('apriCompiti()', true) + `<div class="soccide-list">${SOCCIDE_MOSTRATE.map(nome => {
     const soc = allSoccide.find(s => s.nome === nome);
     if (!soc) return '';
     const lotti = allLotti.filter(l => l.soccida_id === soc.id);
