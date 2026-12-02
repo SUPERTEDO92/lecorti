@@ -1108,7 +1108,7 @@ function vistaMappa(nome, el) {
 // ── Calendario presenze (02/12/2026, Ruben): soccide pagate a giorni di presenza (es. SEMENZA) ──
 // Il pagamento cambia secondo DOVE stanno i maiali (tunnel o ingrasso), non secondo il peso.
 // Per ogni giorno: capi presenti per lotto (arrivi − morti − uscite − trasferimenti alla loro data, il giorno d'arrivo conta,
-// quello d'uscita no) divisi tra le stalle in proporzione ai capi messi in ogni stalla (stalle_movimenti fino a quel giorno).
+// conta anche il giorno del carico: le uscite si tolgono dal giorno dopo) divisi tra le stalle in proporzione ai capi messi in ogni stalla (stalle_movimenti fino a quel giorno).
 // Spostamento nuovo tra stalle = riga in stalle_movimenti: il calendario si aggiorna da solo.
 const SOCCIDE_CALENDARIO = ['SEMENZA'];
 const FASCE_PESO = [            // gruppi di stalle con lo stesso tipo di pagamento (nomi di soccide_stalle)
@@ -1147,13 +1147,15 @@ function presenzeGiornaliere(nome) {
   const giorni = [];
   for (let d = dataIso(inizi[0]); d <= oggi; d.setDate(d.getDate() + 1)) {
     const iso = isoGiorno(d);
+    const ieri = isoGiorno(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1));
     const g = { iso, presenti: 0, fasce: {}, arrivati: 0, usciti: 0, morti: 0, cambio: false };
     dati.forEach(x => {
       const arr = x.arrivi.filter(a => a.data <= iso);
       const entrati = arr.reduce((t, a) => t + a.capi, 0);
       if (!entrati) return;
-      const tolti = x.tolti.filter(t => t.data <= iso).reduce((t, r) => t + r.capi, 0);
-      if (x.arrivi.some(a => a.data === iso) || x.tolti.some(t => t.data === iso && t.tipo === 'usciti') || x.mov.some(m => m.data_movimento === iso)) g.cambio = true;
+      // il giorno del carico i maiali contano ancora (la mattina c'erano): le uscite si tolgono dal giorno dopo
+      const tolti = x.tolti.filter(t => t.tipo === 'usciti' ? t.data < iso : t.data <= iso).reduce((t, r) => t + r.capi, 0);
+      if (x.arrivi.some(a => a.data === iso) || x.tolti.some(t => t.data === ieri && t.tipo === 'usciti') || x.mov.some(m => m.data_movimento === iso)) g.cambio = true;
       x.arrivi.filter(a => a.data === iso).forEach(a => g.arrivati += a.capi);
       x.tolti.filter(t => t.data === iso).forEach(t => g[t.tipo] += t.capi);
       const pres = Math.max(0, entrati - tolti);
@@ -1210,7 +1212,7 @@ function vistaCalendario(nome, el) {
       </div>`).join('')}
     </div>`;
   });
-  h += `</div><div class="note">Ogni riga: per quanti giorni sono stati presenti quanti maiali. Un periodo nuovo comincia a ogni arrivo, uscita o spostamento tra tunnel e ingrasso; dentro il periodo il numero è la media (i morti lo abbassano di poco). Il giorno d'arrivo conta, quello d'uscita no. Magroni = tunnel verde, tunnel bianchi B6-B7-B8 e Palm Beach. Grassi = ingrasso, tettoia e cortile.</div>`;
+  h += `</div><div class="note">Ogni riga: per quanti giorni sono stati presenti quanti maiali. Un periodo nuovo comincia a ogni arrivo, uscita o spostamento tra tunnel e ingrasso; dentro il periodo il numero è la media (i morti lo abbassano di poco). Il giorno d'arrivo conta e conta anche il giorno del carico (la mattina i maiali c'erano): chi esce si toglie dal giorno dopo. Magroni = tunnel verde, tunnel bianchi B6-B7-B8 e Palm Beach. Grassi = ingrasso, tettoia e cortile.</div>`;
   el.innerHTML = h;
   if (typeof gsap !== 'undefined') gsap.from('#alleva-view .cal-m', { opacity: 0, y: 20, duration: .5, stagger: .08, ease: 'power3.out', delay: .1, clearProps: 'transform,opacity' });
 }
