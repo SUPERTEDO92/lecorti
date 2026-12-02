@@ -145,6 +145,7 @@
   .mangime-item-top { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); }
   .mangime-item-desc { color: var(--text2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lotto-sep { height: 4px; border-radius: 2px; background: var(--text); opacity: .18; margin: 30px 0 26px; }
+  .mono-bold { font-family: var(--mono); font-weight: 500; }
   .ltab-active { border-color: var(--accent) !important; background: var(--accent) !important; color: #FFF !important; }
 
   .simple-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 0.5px solid var(--border); background: #FFF; }
@@ -226,9 +227,7 @@
     <span class="topbar-date" id="topbar-date"></span>
   </div>
   <div class="topbar-nav collapsed" id="topbar-nav">
-    <button class="nav-btn active" id="nav-soccide" onclick="vaiA('soccide')">Soccide</button>
-    <button class="nav-btn" id="nav-carica" onclick="vaiA('carica')">📤 Carica</button>
-    <button class="nav-btn" id="nav-compiti" onclick="vaiA('compiti')">📅 Compiti</button>
+    <button class="nav-btn" id="nav-rubrica" onclick="vaiA('rubrica')">📋 Rubrica</button>
     <button class="nav-btn" id="nav-macelli" onclick="vaiA('macelli')">🏭 Macelli</button>
     <button class="nav-btn" id="nav-manuali" onclick="vaiA('manuali')">📚 Manuali</button>
   </div>
@@ -241,6 +240,7 @@
 <script src="lecorti-shared.js"></script>
 <script src="compiti.js"></script>
 <script src="caricamenti.js"></script>
+<script src="rubrica.js"></script>
 <script>
 // Soccide di Samuele: nome nel DB → nome mostrato (CATERINA = Cascina Santa Caterina, aggiunta 16/11/2026)
 const SOCCIDE_MOSTRATE = ['FILIPPINI', 'MIGLIORATI', 'SCARATTI', 'CATERINA'];
@@ -324,11 +324,7 @@ const macelliRubrica = [
 let navAttiva = 'soccide';
 function setNav(n) {
   navAttiva = n;
-  document.getElementById('nav-soccide').classList.toggle('active', n === 'soccide');
-  document.getElementById('nav-macelli').classList.toggle('active', n === 'macelli');
-  document.getElementById('nav-manuali').classList.toggle('active', n === 'manuali');
-  document.getElementById('nav-compiti').classList.toggle('active', n === 'compiti');
-  document.getElementById('nav-carica').classList.toggle('active', n === 'carica');
+  ['rubrica', 'macelli', 'manuali'].forEach(k => { const b = document.getElementById('nav-' + k); if (b) b.classList.toggle('active', n === k); });
 }
 // voce del menu: chiude il menu e cambia pagina con la stessa transizione delle schede
 function vaiA(n) {
@@ -341,6 +337,7 @@ function vaiA(n) {
   if (n === 'compiti') apriCompiti();
   else if (n === 'carica') apriCarica();
   else if (n === 'macelli') renderRubricaMacelli();
+  else if (n === 'rubrica') apriRubrica();
   else if (n === 'manuali') apriManuali();
   else transizioneMandria(() => tornaSoccide());
 }
@@ -393,6 +390,19 @@ window.addEventListener('hashchange', () => {
   history.replaceState(null, '', location.pathname);
   compitiCarica('SAMUELE').then(() => apriCompiti());
 });
+// ── RUBRICA ALLEVAMENTI (02/12/2026): stessa rubrica di index.html (rubrica.js)
+function apriRubrica() {
+  transizioneMandria(() => {
+    soccidaAttiva = null;
+    document.getElementById('content').innerHTML = `<div class="detail-sticky-wrap">
+      <button class="back-btn" onclick="vaiA('soccide')">← Soccide</button>
+      <div class="soccida-header"><div class="soccida-title">📋 RUBRICA</div></div>
+    </div>
+    <input type="text" id="rub-cerca" placeholder="🔍 Cerca per nome, indirizzo, codice, P.IVA..." oninput="rubFiltra()" style="width:100%;box-sizing:border-box;padding:9px 12px;border:0.5px solid var(--border);border-radius:var(--radius);font-size:16px;font-family:var(--font);background:#FFF;color:var(--text);margin-bottom:12px;">
+    <div id="rub-lista"></div>`;
+    rubRender(allevamenti);
+  });
+}
 function renderRubricaMacelli() {
   transizioneMandria(() => {
     soccidaAttiva = null;
