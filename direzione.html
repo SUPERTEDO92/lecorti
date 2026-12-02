@@ -300,7 +300,24 @@
   .dkpi.p1 .kpi.big { grid-column: auto; }
   .lstat.l2 { grid-template-columns: repeat(2, 1fr); }
   .lstat.l2 .ms-v { font-size: 20px; }
-  .cal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; margin-bottom: 8px; align-items: start; }
+  .cal-grid { display: flex; flex-direction: column; gap: 16px; margin-bottom: 8px; max-width: 760px; }
+  .cal-fasce { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .cal-f { border-radius: 12px; padding: 12px 14px; background: var(--green-bg); }
+  .cal-f.gra { background: #F6E7DC; }
+  .cal-f-n { font-size: 12px; font-weight: 700; color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; }
+  .cal-f-v { font-family: var(--mono); font-size: 24px; font-weight: 700; margin: 4px 0 2px; color: var(--green); }
+  .cal-f.gra .cal-f-v { color: var(--terra); }
+  .cal-f-s { font-size: 11.5px; color: var(--ink2); }
+  .cal-apri { width: 100%; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--line); background: #FAF8F3; border-radius: 10px; padding: 10px 14px; font-family: var(--font); font-size: 13.5px; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .cal-apri-i { transition: transform .3s; }
+  .cal-m.aperto .cal-apri-i { transform: rotate(180deg); }
+  .cal-giorni { display: none; margin-top: 10px; }
+  .cal-m.aperto .cal-giorni { display: block; }
+  .cal-t td, .cal-t th { padding-top: 8px; padding-bottom: 8px; }
+  .cal-t tr.cal-ev td { background: #FBF6EC; }
+  .cal-gs { color: var(--ink2); font-size: 12px; margin-left: 4px; }
+  .cal-mv { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .cal-mv .pill { font-size: 10.5px; padding: 1px 6px; }
   .cal-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
   .cal-tot { text-align: right; } .cal-tot b { display: block; font-family: var(--mono); font-size: 22px; color: var(--c); } .cal-tot small { font-size: 11px; color: var(--ink2); }
   .cal-mov { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; min-height: 4px; }
@@ -1081,13 +1098,9 @@ function vistaMappa(nome, el) {
 // il giorno d'arrivo conta, quello d'uscita no) e peso stimato di ogni arrivo (peso d'arrivo + incremento × giorni).
 // I capi tolti da un lotto si tolgono in proporzione dai suoi arrivi. Per mese: giorni di presenza per fascia di peso.
 const SOCCIDE_CALENDARIO = ['SEMENZA'];
-const FASCE_PESO = [
-  { da: 0,   a: 30,  n: 'fino a 30 kg' },
-  { da: 30,  a: 50,  n: '30-50 kg' },
-  { da: 50,  a: 80,  n: '50-80 kg' },
-  { da: 80,  a: 120, n: '80-120 kg' },
-  { da: 120, a: 160, n: '120-160 kg' },
-  { da: 160, a: 999, n: 'oltre 160 kg' },
+const FASCE_PESO = [            // Ruben 02/12/2026: due fasce, magroni fino a 90 kg e grassi oltre
+  { da: 0,  a: 90,  n: 'Magroni 10-90 kg', k: 'mag' },
+  { da: 90, a: 999, n: 'Grassi oltre 90 kg', k: 'gra' },
 ];
 const MESI_IT = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 function isoGiorno(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -1167,41 +1180,34 @@ function vistaCalendario(nome, el) {
     <div class="kpi" style="--c:var(--green)"><div class="kpi-l">Giorni di presenza · ${MESI_IT[+mesi[0].slice(5) - 1].toLowerCase()}</div><div class="kpi-v">${num(ggCapoCorr)}</div><div class="kpi-s">fino a oggi (capi × giorni)</div></div>
     <div class="kpi" style="--c:var(--gold)"><div class="kpi-l">Media capi al giorno</div><div class="kpi-v">${num(ggCapoCorr / meseCorr.length)}</div><div class="kpi-s">${meseCorr.length} giorni del mese</div></div>
   </div><div class="cal-grid">`;
-  mesi.forEach(m => {
+  const GG_SETT = ['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+  const fN = FASCE_PESO.map(f => f.n);
+  mesi.forEach((m, im) => {
     const gg = perMese[m];
     const [a, mm] = m.split('-').map(Number);
     const tot = gg.reduce((t, g) => t + g.presenti, 0);
     const fasce = {};
     gg.forEach(g => Object.entries(g.fasce).forEach(([f, c]) => fasce[f] = (fasce[f] || 0) + c));
     const mov = gg.reduce((t, g) => ({ arr: t.arr + g.arrivati, usc: t.usc + g.usciti, mor: t.mor + g.morti }), { arr: 0, usc: 0, mor: 0 });
-    const max = Math.max(1, ...gg.map(g => g.presenti));
-    const primo = (new Date(a, mm - 1, 1).getDay() + 6) % 7;   // lunedì = 0
-    const nGiorni = new Date(a, mm, 0).getDate();
-    const byIso = Object.fromEntries(gg.map(g => [g.iso, g]));
-    let celle = '';
-    for (let i = 0; i < primo; i++) celle += '<div class="cal-d vuoto"></div>';
-    for (let d = 1; d <= nGiorni; d++) {
-      const iso = m + '-' + String(d).padStart(2, '0');
-      const g = byIso[iso];
-      if (!g) { celle += `<div class="cal-d fuori"><span>${d}</span></div>`; continue; }
-      const tip = `${fmtDate(iso)}: ${fmt(g.presenti)} presenti` + ordineFasce.filter(f => g.fasce[f] >= .5).map(f => `\n${f}: ${fmt(Math.round(g.fasce[f]))}`).join('')
-        + (g.arrivati ? `\n+${fmt(g.arrivati)} arrivati` : '') + (g.usciti ? `\n−${fmt(g.usciti)} usciti` : '') + (g.morti ? `\n−${fmt(g.morti)} morti` : '');
-      const mk = (g.arrivati ? '<i class="cal-mk in"></i>' : '') + (g.usciti ? '<i class="cal-mk out"></i>' : '');
-      celle += `<div class="cal-d" title="${escHtml(tip)}" data-tip="${escHtml(tip)}" onclick="calInfo(this)" style="--a:${(0.12 + 0.6 * g.presenti / max).toFixed(2)}"><span>${d}</span><b>${g.presenti ? fmt(g.presenti) : '–'}</b>${mk}</div>`;
-    }
-    h += `<div class="panel cal-m" style="--c:${c0}">
-      <div class="cal-h"><div><div class="panel-t">${MESI_IT[mm - 1]} ${a}</div><div class="panel-s" style="margin:0">${gg[0].presenti ? fmt(gg[0].presenti) : 0} presenti il ${+gg[0].iso.slice(8)} → ${fmt(gg[gg.length - 1].presenti)} il ${+gg[gg.length - 1].iso.slice(8)}</div></div>
+    const nonStim = Math.round(fasce['non stimato'] || 0);
+    const righe = [...gg].reverse().map(g => {
+      const d = dataIso(g.iso);
+      const movi = (g.arrivati ? `<span class="pill g">+${fmt(g.arrivati)}</span>` : '') + (g.usciti ? `<span class="pill n">−${fmt(g.usciti)} usc.</span>` : '') + (g.morti ? `<span class="pill r">−${fmt(g.morti)} †</span>` : '');
+      return `<tr${g.arrivati || g.usciti ? ' class="cal-ev"' : ''}><td class="txt l"><b>${d.getDate()}</b> <span class="cal-gs">${GG_SETT[d.getDay()]}</span>${movi ? `<div class="cal-mv">${movi}</div>` : ''}</td>
+        ${fN.map(f => `<td>${g.fasce[f] >= .5 ? fmt(Math.round(g.fasce[f])) : '–'}</td>`).join('')}<td><b>${fmt(g.presenti)}</b></td></tr>`;
+    }).join('');
+    h += `<div class="panel cal-m${im === 0 ? ' aperto' : ''}" style="--c:${c0}">
+      <div class="cal-h"><div><div class="panel-t" style="font-size:17px">${MESI_IT[mm - 1]} ${a}</div><div class="panel-s" style="margin:0">${fmt(gg[0].presenti)} presenti il ${+gg[0].iso.slice(8)} → ${fmt(gg[gg.length - 1].presenti)} il ${+gg[gg.length - 1].iso.slice(8)}</div></div>
         <div class="cal-tot"><b>${fmt(tot)}</b><small>giorni di presenza</small></div></div>
+      <div class="cal-fasce">${FASCE_PESO.map(f => `<div class="cal-f ${f.k}"><div class="cal-f-n">${escHtml(f.n)}</div><div class="cal-f-v">${fmt(Math.round(fasce[f.n] || 0))}</div><div class="cal-f-s">giorni di presenza · media ${fmt((fasce[f.n] || 0) / gg.length, 0)} capi al giorno</div></div>`).join('')}</div>
+      ${nonStim ? `<div class="panel-s" style="margin:8px 0 0">${fmt(nonStim)} giorni di presenza senza peso stimato (lotto senza incremento)</div>` : ''}
       <div class="cal-mov">${mov.arr ? `<span class="pill g">+${fmt(mov.arr)} arrivati</span>` : ''}${mov.usc ? `<span class="pill n">−${fmt(mov.usc)} usciti</span>` : ''}${mov.mor ? `<span class="pill r">−${fmt(mov.mor)} morti</span>` : ''}</div>
-      <div class="scroll"><table class="t"><thead><tr><th class="l">Peso stimato</th><th>Giorni di presenza</th><th>Media capi al giorno</th></tr></thead><tbody>
-      ${ordineFasce.filter(f => fasce[f] >= .5).map(f => `<tr><td class="txt l">${escHtml(f)}</td><td>${fmt(Math.round(fasce[f]))}</td><td>${fmt(fasce[f] / gg.length, 0)}</td></tr>`).join('')}
-      </tbody><tfoot><tr><td>Totale</td><td>${fmt(tot)}</td><td>${fmt(tot / gg.length, 0)}</td></tr></tfoot></table></div>
-      <div class="cal-wk">${['L','M','M','G','V','S','D'].map(x => `<div>${x}</div>`).join('')}</div>
-      <div class="cal-days">${celle}</div>
-      <div class="cal-info"></div>
+      <button class="cal-apri" onclick="this.parentNode.classList.toggle('aperto')"><span class="cal-apri-t">Giorno per giorno</span><span class="cal-apri-i">▾</span></button>
+      <div class="cal-giorni"><table class="t cal-t"><thead><tr><th class="l">Giorno</th>${FASCE_PESO.map(f => `<th>${escHtml(f.n.split(' ')[0])}</th>`).join('')}<th>Totale</th></tr></thead><tbody>${righe}</tbody>
+        <tfoot><tr><td>Mese</td>${fN.map(f => `<td>${fmt(Math.round(fasce[f] || 0))}</td>`).join('')}<td>${fmt(tot)}</td></tr></tfoot></table></div>
     </div>`;
   });
-  h += `</div><div class="note">Giorni di presenza = somma dei capi presenti giorno per giorno (il giorno d'arrivo conta, quello d'uscita no). Presenti = arrivi − morti − uscite − trasferimenti alla loro data. Peso stimato di ogni arrivo = peso d'arrivo + incremento del lotto × giorni. Tocca o passa sopra un giorno per vedere i presenti per peso.</div>`;
+  h += `</div><div class="note">Giorni di presenza = somma dei capi presenti giorno per giorno (il giorno d'arrivo conta, quello d'uscita no). Presenti = arrivi − morti − uscite − trasferimenti alla loro data. Peso stimato di ogni arrivo = peso d'arrivo + incremento del lotto × giorni. Magroni = peso stimato sotto i 90 kg, grassi = da 90 kg in su. Tocca «Giorno per giorno» per l'elenco dei giorni del mese.</div>`;
   el.innerHTML = h;
   animaNumeri(el);
   if (typeof gsap !== 'undefined') {
