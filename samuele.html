@@ -254,7 +254,7 @@ const etichetta = nome => ETICHETTE[nome] || nome;
 // (bug di rendering su Firefox Android con emoji color-font flippate+animate).
 const PIG_SVG = '<svg viewBox="0 0 100 70" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block;"><ellipse cx="52" cy="40" rx="34" ry="24" fill="#F2A6A0"/><ellipse cx="20" cy="24" rx="10" ry="9" fill="#F2A6A0"/><ellipse cx="17" cy="21" rx="4.5" ry="4" fill="#D97D78"/><circle cx="34" cy="30" r="3" fill="#2A2622"/><ellipse cx="14" cy="42" rx="15" ry="13" fill="#EF9791"/><ellipse cx="9" cy="40" rx="3" ry="4" fill="#2A2622"/><ellipse cx="9" cy="46" rx="3" ry="4" fill="#2A2622"/><path d="M84 30 Q94 24 90 34 Q96 38 86 38" fill="none" stroke="#EF9791" stroke-width="4" stroke-linecap="round"/><ellipse cx="46" cy="60" rx="6" ry="4" fill="#D97D78"/><ellipse cx="66" cy="60" rx="6" ry="4" fill="#D97D78"/></svg>';
 
-let allSoccide = [], allLotti = [], allUscite = [], allMortalita = [], allIngressi = [], allNoteVet = [], allTrasferimenti = [], allSanitario = [], allMangime = [], allDaPesare = [], allMappe = [];
+let allSoccide = [], allLotti = [], allUscite = [], allMortalita = [], allIngressi = [], allNoteVet = [], allTrasferimenti = [], allSanitario = [], allMangime = [], allFarmaci = [], allDaPesare = [], allMappe = [];
 let vistaPesi = false;
 let soccidaAttiva = null;
 const tabAttiva = {};   // lotto_id → 'mortalita' | 'referti' | 'note' (resta aperta dopo un salvataggio)
@@ -516,6 +516,11 @@ async function loadAll() {
       allMangime = await sb('v_consegne_mangime', `?soccida_id=in.(${socIds.join(',')})&in_kg=eq.true&order=data_consegna.desc,numero_documento.desc,riga.asc`);
       if (!Array.isArray(allMangime)) allMangime = [];
     } catch (e) { allMangime = []; }
+    // farmaci delle soccide mostrate (fatture registrate da Scotuzzi) — 02/12/2026
+    try {
+      allFarmaci = await sb('v_costi_allevamenti', `?soccida_id=in.(${socIds.join(',')})&order=data_documento.desc,numero_documento.desc,riga.asc`);
+      if (!Array.isArray(allFarmaci)) allFarmaci = [];
+    } catch (e) { allFarmaci = []; }
     // bolle a 1 kg delle soccide di Samuele: è spesso in ufficio e a volte trova lui il peso (Ruben 19/11/2026)
     allDaPesare = allMangime.filter(m => m.quantita_provvisoria);
     // planimetrie delle soccide (documentale, categoria soccide): stesso bottone "Mappa" di index.html
@@ -689,6 +694,31 @@ function apriSoccida(nome) {
   transizioneMandria(() => render());
 }
 
+// ── FARMACI — riga sotto il mangime, come renderFarmaciRow di index.html (02/12/2026).
+// Fatture farmaci/materiali registrate da Scotuzzi (v_costi_allevamenti). Qui SENZA importi
+// (le pagine dei responsabili non mostrano prezzi): solo data, fornitore, prodotto e quantità.
+function renderFarmaciRow(socId) {
+  const righe = allFarmaci.filter(f => f.soccida_id === socId);
+  if (!righe.length) {
+    return `<div class="mangime-wrap"><div class="mangime-row" style="cursor:default;"><span>💊 Farmaci</span><span style="color:var(--text2);">nessuna consegna registrata</span></div></div>`;
+  }
+  const dd = d => { const p = (d || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0].substring(2)}` : '—'; };
+  const lim90 = new Date(Date.now() - 90 * 86400000).toISOString().substring(0, 10);
+  const n90 = righe.filter(f => f.data_documento >= lim90 && f.voce !== 'SPESE').length;
+  const pulisci = t => (t || '').replace(/^AswArtFor\s*-\s*[^-]+-\s*/i, '').trim();
+  const lista = righe.filter(f => f.voce !== 'SPESE').slice(0, 80).map(f => `<div class="mangime-item">
+      <div class="mangime-item-top"><span>${dd(f.data_documento)} · ${esc(f.fornitore)}</span><b>${f.quantita ? fmt(f.quantita) : ''}</b></div>
+      <div class="mangime-item-desc">${esc(pulisci(f.descrizione))}</div>
+    </div>`).join('');
+  return `<div class="mangime-wrap">
+    <div class="mangime-row" onclick="this.parentNode.classList.toggle('open')">
+      <span>💊 Farmaci</span>
+      <span><b>${n90} prodotti</b> <span style="color:var(--text2);">90 gg · ultima ft. ${dd(righe[0].data_documento)}</span> <span class="mangime-arrow">›</span></span>
+    </div>
+    <div class="mangime-list">${lista}</div>
+  </div>`;
+}
+
 // ── MANGIME — riga riepilogo consegne della soccida, come renderMangimeRow di index.html.
 // Tocco = elenco delle consegne (data, bolla, kg, articolo). Pesi provvisori (bolle a 1 kg) esclusi dai totali.
 // Sulle bolle a 1 kg Samuele scrive il peso vero (quello a penna sul DDT): aggiorna consegne_mangime come la
@@ -779,7 +809,7 @@ function render() {
     </div>
   </div>`;
 
-  html += renderMangimeRow(soc.id);
+  html += renderMangimeRow(soc.id) + renderFarmaciRow(soc.id);
 
   const lotti = allLotti.filter(l => l.soccida_id === soc.id);
   if (!lotti.length) {
