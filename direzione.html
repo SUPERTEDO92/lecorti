@@ -301,6 +301,15 @@
   .lstat.l2 { grid-template-columns: repeat(2, 1fr); }
   .lstat.l2 .ms-v { font-size: 20px; }
   .cal-grid { display: flex; flex-direction: column; gap: 16px; margin-bottom: 8px; max-width: 760px; }
+  .cal-gr { margin-top: 14px; border-radius: 12px; padding: 10px 14px; background: var(--green-bg); }
+  .cal-gr.gra { background: #F6E7DC; } .cal-gr.sen { background: #F0ECE3; }
+  .cal-gr-n { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--green); margin-bottom: 4px; }
+  .cal-gr.gra .cal-gr-n { color: var(--terra); } .cal-gr.sen .cal-gr-n { color: var(--ink2); }
+  .cal-per { display: grid; grid-template-columns: 90px 120px 1fr; gap: 8px; align-items: baseline; padding: 7px 0; border-top: 1px solid rgba(31,42,36,.08); font-size: 15px; }
+  .cal-per:first-of-type { border-top: none; }
+  .cal-per b { font-family: var(--mono); font-size: 17px; }
+  .cal-per-d { font-size: 12.5px; color: var(--ink2); text-align: right; }
+  @media (max-width: 640px) { .cal-per { grid-template-columns: 78px 1fr; } .cal-per-d { grid-column: 1 / -1; text-align: left; margin-top: -4px; } }
   .cal-fasce { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
   .cal-f { border-radius: 12px; padding: 12px 14px; background: var(--green-bg); }
   .cal-f.gra { background: #F6E7DC; }
@@ -1103,8 +1112,8 @@ function vistaMappa(nome, el) {
 // Spostamento nuovo tra stalle = riga in stalle_movimenti: il calendario si aggiorna da solo.
 const SOCCIDE_CALENDARIO = ['SEMENZA'];
 const FASCE_PESO = [            // gruppi di stalle con lo stesso tipo di pagamento (nomi di soccide_stalle)
-  { n: 'Tunnel',   k: 'mag', stalle: ['TUNNEL VERDE', 'TUNNEL B6', 'TUNNEL B7', 'TUNNEL B8', 'PALM BEACH'] },
-  { n: 'Ingrasso', k: 'gra', stalle: ['INGRASSO', 'TETTOIA', 'CORTILE'] },
+  { n: 'Magroni (tunnel)', k: 'mag', stalle: ['TUNNEL VERDE', 'TUNNEL B6', 'TUNNEL B7', 'TUNNEL B8', 'PALM BEACH'] },
+  { n: 'Grassi (ingrasso)', k: 'gra', stalle: ['INGRASSO', 'TETTOIA', 'CORTILE'] },
 ];
 const SENZA_STALLA = 'senza stalla';
 const MESI_IT = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
@@ -1138,12 +1147,13 @@ function presenzeGiornaliere(nome) {
   const giorni = [];
   for (let d = dataIso(inizi[0]); d <= oggi; d.setDate(d.getDate() + 1)) {
     const iso = isoGiorno(d);
-    const g = { iso, presenti: 0, fasce: {}, arrivati: 0, usciti: 0, morti: 0 };
+    const g = { iso, presenti: 0, fasce: {}, arrivati: 0, usciti: 0, morti: 0, cambio: false };
     dati.forEach(x => {
       const arr = x.arrivi.filter(a => a.data <= iso);
       const entrati = arr.reduce((t, a) => t + a.capi, 0);
       if (!entrati) return;
       const tolti = x.tolti.filter(t => t.data <= iso).reduce((t, r) => t + r.capi, 0);
+      if (x.arrivi.some(a => a.data === iso) || x.tolti.some(t => t.data === iso && t.tipo === 'usciti') || x.mov.some(m => m.data_movimento === iso)) g.cambio = true;
       x.arrivi.filter(a => a.data === iso).forEach(a => g.arrivati += a.capi);
       x.tolti.filter(t => t.data === iso).forEach(t => g[t.tipo] += t.capi);
       const pres = Math.max(0, entrati - tolti);
@@ -1164,6 +1174,19 @@ function presenzeGiornaliere(nome) {
   }
   return { giorni };
 }
+// Periodi del mese per gruppo: un periodo nuovo comincia a ogni arrivo, uscita o spostamento tra stalle
+// (i morti non spezzano il periodo). Capi del periodo = media dei presenti in quei giorni.
+function periodiGruppo(gg, f) {
+  const out = [];
+  let cur = null, prec = null;
+  gg.forEach(g => {
+    const c = g.fasce[f] || 0;
+    // si spezza solo se quel giorno c'è un arrivo/uscita/spostamento che cambia questo gruppo (≥ 10 capi)
+    if (!cur || (g.cambio && Math.abs(c - prec) >= 10) || (prec >= .5) !== (c >= .5)) { cur = { dal: g.iso, al: g.iso, giorni: 0, somma: 0 }; out.push(cur); }
+    cur.al = g.iso; cur.giorni++; cur.somma += c; prec = c;
+  });
+  return out.filter(r => r.somma / r.giorni >= .5).map(r => ({ ...r, capi: Math.round(r.somma / r.giorni) }));
+}
 function vistaCalendario(nome, el) {
   const c0 = colore(nome);
   const { giorni } = presenzeGiornaliere(nome);
@@ -1171,48 +1194,25 @@ function vistaCalendario(nome, el) {
   const perMese = {};
   giorni.forEach(g => (perMese[g.iso.slice(0, 7)] ||= []).push(g));
   const mesi = Object.keys(perMese).sort().reverse();
-  const ultimo = giorni[giorni.length - 1];
-  const meseCorr = perMese[mesi[0]];
-  const ggCapoCorr = meseCorr.reduce((t, g) => t + g.presenti, 0);
-  let h = `<div class="dkpi p3m">
-    <div class="kpi" style="--c:${c0}"><div class="kpi-l">Presenti oggi</div><div class="kpi-v">${num(ultimo.presenti)}</div><div class="kpi-s">${FASCE_PESO.map(f => fmt(Math.round(ultimo.fasce[f.n] || 0)) + ' ' + f.n.toLowerCase()).join(' · ')}</div></div>
-    <div class="kpi" style="--c:var(--green)"><div class="kpi-l">Giorni di presenza · ${MESI_IT[+mesi[0].slice(5) - 1].toLowerCase()}</div><div class="kpi-v">${num(ggCapoCorr)}</div><div class="kpi-s">fino a oggi (capi × giorni)</div></div>
-    <div class="kpi" style="--c:var(--gold)"><div class="kpi-l">Media capi al giorno</div><div class="kpi-v">${num(ggCapoCorr / meseCorr.length)}</div><div class="kpi-s">${meseCorr.length} giorni del mese</div></div>
-  </div><div class="cal-grid">`;
-  const GG_SETT = ['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
-  const fN = FASCE_PESO.map(f => f.n);
-  mesi.forEach((m, im) => {
+  const mese3 = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+  const gm = iso => `${+iso.slice(8)} ${mese3[+iso.slice(5, 7) - 1]}`;
+  let h = `<div class="cal-grid">`;
+  mesi.forEach(m => {
     const gg = perMese[m];
     const [a, mm] = m.split('-').map(Number);
-    const tot = gg.reduce((t, g) => t + g.presenti, 0);
-    const fasce = {};
-    gg.forEach(g => Object.entries(g.fasce).forEach(([f, c]) => fasce[f] = (fasce[f] || 0) + c));
-    const mov = gg.reduce((t, g) => ({ arr: t.arr + g.arrivati, usc: t.usc + g.usciti, mor: t.mor + g.morti }), { arr: 0, usc: 0, mor: 0 });
-    const nonStim = Math.round(fasce[SENZA_STALLA] || 0);
-    const righe = [...gg].reverse().map(g => {
-      const d = dataIso(g.iso);
-      const movi = (g.arrivati ? `<span class="pill g">+${fmt(g.arrivati)}</span>` : '') + (g.usciti ? `<span class="pill n">−${fmt(g.usciti)} usc.</span>` : '') + (g.morti ? `<span class="pill r">−${fmt(g.morti)} †</span>` : '');
-      return `<tr${g.arrivati || g.usciti ? ' class="cal-ev"' : ''}><td class="txt l"><b>${d.getDate()}</b> <span class="cal-gs">${GG_SETT[d.getDay()]}</span>${movi ? `<div class="cal-mv">${movi}</div>` : ''}</td>
-        ${fN.map(f => `<td>${g.fasce[f] >= .5 ? fmt(Math.round(g.fasce[f])) : '–'}</td>`).join('')}<td><b>${fmt(g.presenti)}</b></td></tr>`;
-    }).join('');
-    h += `<div class="panel cal-m${im === 0 ? ' aperto' : ''}" style="--c:${c0}">
-      <div class="cal-h"><div><div class="panel-t" style="font-size:17px">${MESI_IT[mm - 1]} ${a}</div><div class="panel-s" style="margin:0">${fmt(gg[0].presenti)} presenti il ${+gg[0].iso.slice(8)} → ${fmt(gg[gg.length - 1].presenti)} il ${+gg[gg.length - 1].iso.slice(8)}</div></div>
-        <div class="cal-tot"><b>${fmt(tot)}</b><small>giorni di presenza</small></div></div>
-      <div class="cal-fasce">${FASCE_PESO.map(f => `<div class="cal-f ${f.k}"><div class="cal-f-n">${escHtml(f.n)}</div><div class="cal-f-v">${fmt(Math.round(fasce[f.n] || 0))}</div><div class="cal-f-s">giorni di presenza · media ${fmt((fasce[f.n] || 0) / gg.length, 0)} capi al giorno</div></div>`).join('')}</div>
-      ${nonStim ? `<div class="panel-s" style="margin:8px 0 0">${fmt(nonStim)} giorni di presenza di capi senza stalla registrata</div>` : ''}
-      <div class="cal-mov">${mov.arr ? `<span class="pill g">+${fmt(mov.arr)} arrivati</span>` : ''}${mov.usc ? `<span class="pill n">−${fmt(mov.usc)} usciti</span>` : ''}${mov.mor ? `<span class="pill r">−${fmt(mov.mor)} morti</span>` : ''}</div>
-      <button class="cal-apri" onclick="this.parentNode.classList.toggle('aperto')"><span class="cal-apri-t">Giorno per giorno</span><span class="cal-apri-i">▾</span></button>
-      <div class="cal-giorni"><table class="t cal-t"><thead><tr><th class="l">Giorno</th>${FASCE_PESO.map(f => `<th>${escHtml(f.n)}</th>`).join('')}<th>Totale</th></tr></thead><tbody>${righe}</tbody>
-        <tfoot><tr><td>Mese</td>${fN.map(f => `<td>${fmt(Math.round(fasce[f] || 0))}</td>`).join('')}<td>${fmt(tot)}</td></tr></tfoot></table></div>
+    const fineMese = new Date(a, mm, 0).getDate();
+    const inCorso = +gg[gg.length - 1].iso.slice(8) < fineMese;
+    const gruppi = [...FASCE_PESO, { n: SENZA_STALLA, k: 'sen' }].map(f => ({ f, per: periodiGruppo(gg, f.n) })).filter(x => x.per.length);
+    h += `<div class="panel cal-m" style="--c:${c0}">
+      <div class="panel-t" style="font-size:17px">${MESI_IT[mm - 1]} ${a}${inCorso ? ` <span class="pill n">fino al ${gm(gg[gg.length - 1].iso)}</span>` : ''}</div>
+      ${gruppi.map(({ f, per }) => `<div class="cal-gr ${f.k}"><div class="cal-gr-n">${escHtml(f.n === SENZA_STALLA ? 'Senza stalla registrata' : f.n)}</div>
+        ${per.map(r => `<div class="cal-per"><span class="cal-per-g"><b>${r.giorni}</b> ${r.giorni === 1 ? 'giorno' : 'giorni'}</span><span class="cal-per-c"><b>${fmt(r.capi)}</b> maiali</span><span class="cal-per-d">${r.dal === r.al ? 'il ' + gm(r.dal) : 'dal ' + gm(r.dal) + ' al ' + gm(r.al)}</span></div>`).join('')}
+      </div>`).join('')}
     </div>`;
   });
-  h += `</div><div class="note">Giorni di presenza = somma dei capi presenti giorno per giorno (il giorno d'arrivo conta, quello d'uscita no). Presenti = arrivi − morti − uscite − trasferimenti alla loro data. Peso stimato di ogni arrivo = peso d'arrivo + incremento del lotto × giorni. Tunnel = tunnel verde, tunnel bianchi B6-B7-B8 e Palm Beach. Ingrasso = ingrasso, tettoia e cortile. I capi di ogni lotto sono divisi tra le stalle in base agli arrivi e agli spostamenti registrati; morti e uscite si tolgono in proporzione. Tocca «Giorno per giorno» per l'elenco dei giorni del mese.</div>`;
+  h += `</div><div class="note">Ogni riga: per quanti giorni sono stati presenti quanti maiali. Un periodo nuovo comincia a ogni arrivo, uscita o spostamento tra tunnel e ingrasso; dentro il periodo il numero è la media (i morti lo abbassano di poco). Il giorno d'arrivo conta, quello d'uscita no. Magroni = tunnel verde, tunnel bianchi B6-B7-B8 e Palm Beach. Grassi = ingrasso, tettoia e cortile.</div>`;
   el.innerHTML = h;
-  animaNumeri(el);
-  if (typeof gsap !== 'undefined') {
-    gsap.from('#alleva-view .dkpi .kpi', { opacity: 0, y: 16, duration: .45, stagger: .06, ease: 'power3.out', delay: .1 });
-    gsap.from('#alleva-view .cal-m', { opacity: 0, y: 20, duration: .5, stagger: .08, ease: 'power3.out', delay: .2, clearProps: 'transform,opacity' });
-  }
+  if (typeof gsap !== 'undefined') gsap.from('#alleva-view .cal-m', { opacity: 0, y: 20, duration: .5, stagger: .08, ease: 'power3.out', delay: .1, clearProps: 'transform,opacity' });
 }
 
 // ── Capi presenti: lotti attivi della soccida ──
