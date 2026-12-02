@@ -1309,6 +1309,7 @@ function sortByDdt(a,b){
 
 // State
 let allMangime = [];
+let allFarmaci = [];
 let allProposteOrdini = [];
 let allOrdiniB2B = [];   // righe degli ordini B2B degli ultimi 30 gg con lo stato della consegna (v_ordini_b2b_righe) — 13/11/2026
 let allSoccide = [], allLotti = [], allUscite = [], allTrasferimenti = [], allMortalita = [], allSanitario = [], allVenditeDirette = [], allUsciteCategorie = [], allVenditeDiretteCategorie = [], allIngressi = [], allLettereDop = [], allNoteVet = [], allArchivioDoc = [], allPrelievi = [], allScorteVD = [];
@@ -1347,6 +1348,8 @@ async function loadAll() {
   try { allScorteVD = await sb('v_vendite_dirette_scorte', '?attiva=eq.true&order=ordine.asc'); if(!Array.isArray(allScorteVD)) allScorteVD = []; } catch(e) { allScorteVD = []; }
   // Consegne mangime (export giornaliero mangimificio, solo righe in KG) — 22/09/2026
   try { allMangime = await sb('v_consegne_mangime', '?in_kg=eq.true&order=data_consegna.desc,numero_documento.desc,riga.asc'); if(!Array.isArray(allMangime)) allMangime = []; } catch(e) { allMangime = []; }
+  // Farmaci e materiali consegnati (fatture fornitori registrate da Scotuzzi, file _corti/_torre di Ilaria) — 02/12/2026
+  try { allFarmaci = await sb('v_costi_allevamenti', '?soccida_id=not.is.null&order=data_documento.desc,numero_documento.desc,riga.asc'); if(!Array.isArray(allFarmaci)) allFarmaci = []; } catch(e) { allFarmaci = []; }
   // Proposte ordini mangime (consumi stimati da curva tarata) — 02/11/2026
   try { allProposteOrdini = ordinaProposte(await sb('v_proposte_ordini_mangime', '')); } catch(e) { allProposteOrdini = []; }
   // Ordini fatti sul portale B2B (letti dai PDF delle mail "Nuovo Documento") confrontati con le consegne — 13/11/2026
@@ -2671,6 +2674,37 @@ function renderMangimeRow(socId) {
   </div>`;
 }
 
+// ── FARMACI — riga riepilogo sotto il mangime (02/12/2026) ──
+// Dati da v_costi_allevamenti (fatture farmaci/materiali registrate da Scotuzzi, import automatico).
+// Le fatture arrivano di solito una volta al mese: totale degli ultimi 90 giorni.
+function renderFarmaciRow(socId) {
+  const righe = (allFarmaci||[]).filter(f => f.soccida_id === socId);
+  if(!righe.length) {
+    return `<div class="mangime-row" style="cursor:default;"><span>💊 Farmaci</span><span style="color:var(--text2);">nessuna consegna registrata</span></div>`;
+  }
+  const eur = v => Number(v||0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const dd = d => { const p = (d||'').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0].substring(2)}` : '—'; };
+  const lim90 = new Date(Date.now() - 90*86400000).toISOString().substring(0,10);
+  const tot90 = righe.filter(f => f.data_documento >= lim90).reduce((s,f) => s + Number(f.importo||0), 0);
+  const ultimaData = righe[0].data_documento;
+  const pulisci = t => (t||'').replace(/^AswArtFor\s*-\s*[^-]+-\s*/i, '').trim();
+  const qta = f => (f.quantita !== null && f.quantita !== undefined && Number(f.quantita) !== 0)
+    ? `${fmt(f.quantita)} × ${eur(f.prezzo_unitario)} € · ` : '';
+
+  const lista = righe.slice(0, 80).map(f => `<div class="mangime-item">
+      <div class="mangime-item-top"><span>${dd(f.data_documento)} · ${escHtml(f.fornitore||'')} ft. ${escHtml(f.numero_documento||'')}</span><b>${eur(f.importo)} €</b></div>
+      <div class="mangime-item-desc">${qta(f)}${escHtml(pulisci(f.descrizione) || f.voce || '')}</div>
+    </div>`).join('');
+
+  return `<div class="mangime-wrap">
+    <div class="mangime-row" onclick="this.parentNode.classList.toggle('open')">
+      <span>💊 Farmaci</span>
+      <span><b>${eur(tot90)} €</b> <span style="color:var(--text2);">90 gg · ultima ft. ${dd(ultimaData)}</span> <span class="mangime-arrow">›</span></span>
+    </div>
+    <div class="mangime-list">${lista}</div>
+  </div>`;
+}
+
 // Costo d'acquisto €/capo di un lotto (IVA incl.), dalle sole righe ACQUISTO con prezzo
 function costoCapoLotto(lottoId) {
   const acq = (allTrasferimenti||[]).filter(t => t.lotto_id === lottoId && t.tipo === 'ACQUISTO' && t.costo_acquisto);
@@ -2707,7 +2741,7 @@ function renderDetail(socId) {
     ${mappe.length > 1 ? `<div class="mappa-list" id="mappa-list-${soc.id}">${mappe.map(d => `<button type="button" class="mappa-item" onclick="apriDocumento(${d.documento_id})">${escHtml(d.titolo || 'Planimetria')}</button>`).join('')}</div>` : ''}
   </div>`;
 
-  let html = renderMangimeRow(soc.id);
+  let html = renderMangimeRow(soc.id) + renderFarmaciRow(soc.id);
 
   if(SOCCIDE_VENDITE_DIRETTE.includes(soc.nome)) {
     html += `<button onclick="apriVenditeDirette(${soc.id})" type="button" style="width:100%;margin-bottom:10px;padding:10px;background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius-lg);font-size:12px;font-family:var(--font);font-weight:500;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;color:var(--text);">
