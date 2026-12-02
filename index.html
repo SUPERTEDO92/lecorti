@@ -2466,13 +2466,15 @@ function renderGiroLucreziaSlot(nomeSito) {
       <button onclick="apriInserisciMortalita(${lotto.id})" style="flex:1;padding:7px 4px;border-radius:var(--radius);border:0.5px solid var(--red);background:var(--red-bg);color:var(--red);font-size:11px;font-family:var(--font);font-weight:500;cursor:pointer;">
         + Mortalità${mortLotto.length ? ' ('+mortLotto.length+')' : ''}
       </button>
-      <button onclick="apriAnalisi(${lotto.id}, () => tornaAGirolucreziaSlot('${nomeSito}'))" style="flex:1;padding:7px 4px;border-radius:var(--radius);border:0.5px solid var(--border);background:var(--bg2);color:var(--text2);font-size:11px;font-family:var(--font);font-weight:500;cursor:pointer;">
+      <button onclick="toggleRefertiGiro(${lotto.id}, this)" style="flex:1;padding:7px 4px;border-radius:var(--radius);border:0.5px solid var(--border);background:var(--bg2);color:var(--text2);font-size:11px;font-family:var(--font);font-weight:500;cursor:pointer;">
         Referti${sanLotto.length ? ' ('+sanLotto.length+')' : ''}
       </button>
       <button onclick="apriNote(${lotto.id}, () => tornaAGirolucreziaSlot('${nomeSito}'))" style="flex:1;padding:7px 4px;border-radius:var(--radius);border:0.5px solid var(--accent);background:var(--amber-bg);color:var(--amber);font-size:11px;font-family:var(--font);font-weight:500;cursor:pointer;">
         Note${(allNoteVet.filter(n=>n.lotto_id===lotto.id)).length ? ' ('+(allNoteVet.filter(n=>n.lotto_id===lotto.id)).length+')' : ''}
       </button>
     </div>`;
+
+    html += `<div style="height:6px"></div>` + htmlRefertiLotto(lotto, sanLotto, `() => tornaAGirolucreziaSlot('${nomeSito}')`);
 
     // Azioni lotto — stesso identico menu di renderDetail() (mancava qui: i lotti del giro non si potevano archiviare)
     html += `<select onchange="if(this.value==='stampa') showPage('stampa',${lotto.id}); else if(this.value==='modifica') apriModificaLotto(${lotto.id}); else if(this.value==='archivia') archiviaLotto(${lotto.id},'${lotto.codice}','${nomeSito}'); this.value='';"
@@ -3090,24 +3092,7 @@ function renderDetail(socId) {
     html += `</div>`;
 
     // --- TAB REFERTI IZS ---
-    html += `<div id="ltab-izs-${lotto.id}" style="display:none;">`;
-    html += `<button onclick="apriAnalisi(${lotto.id}, () => showPage('detail', ${socId}))" class="btn-izs" style="width:100%;margin-bottom:8px;">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 12l2 2 4-4m5 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>
-      Vedi tutti i referti IZS
-    </button>`;
-    if(sanLotto.length) {
-      sanLotto.forEach(r => {
-        html += `<div style="padding:8px 10px;background:var(--bg2);border-radius:var(--radius);margin-bottom:4px;border:0.5px solid var(--border);">
-          ${etichettaEreditata(r, 'Referto')}
-          <div style="font-size:10px;color:var(--text2);font-family:var(--mono);">${fmtDate(r.data_referto)}</div>
-          <div style="font-size:12px;margin-top:2px;">${r.patologia || '—'}</div>
-          ${r.referto_documento_id ? `<button onclick="apriDocumento(${r.referto_documento_id})" style="margin-top:6px;background:#FFF;border:0.5px solid var(--border);border-radius:10px;padding:3px 10px;font-size:11px;color:var(--text2);cursor:pointer;font-family:var(--font);">📄 Apri referto PDF</button>` : ''}
-        </div>`;
-      });
-    } else {
-      html += `<div class="empty">Nessun referto IZS registrato.</div>`;
-    }
-    html += `</div>`;
+    html += htmlRefertiLotto(lotto, sanLotto, `() => showPage('detail', ${socId})`);
 
     // Separatore tra lotti
     html += `<div style="border-top:3px solid var(--text3);margin:22px 0"></div>`;
@@ -4013,6 +3998,40 @@ function calcIncr(u, lotto) {
 }
 function calcGgStr(u, lotto) {
   return u.giorni_permanenza || calcGg(lotto.data_ingresso, u.data_uscita) || '—';
+}
+
+// Riquadro Referti IZS di un lotto (scheda soccida e Giro Lucrezia: stesso markup, 02/12/2026)
+function htmlRefertiLotto(lotto, sanLotto, tornaFnSrc) {
+  const ref = [...(sanLotto||[])].sort((a,b) => (a.data_referto||'').localeCompare(b.data_referto||''));
+  let h = `<div id="ltab-izs-${lotto.id}" style="display:none;">`;
+  h += `<button onclick="apriAnalisi(${lotto.id}, ${tornaFnSrc})" class="btn-izs" style="width:100%;margin-bottom:8px;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 12l2 2 4-4m5 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>
+      Vedi tutti i referti IZS
+    </button>`;
+  if(ref.length) {
+    ref.forEach(r => {
+      h += `<div style="padding:8px 10px;background:var(--bg2);border-radius:var(--radius);margin-bottom:4px;border:0.5px solid var(--border);">
+          ${etichettaEreditata(r, 'Referto')}
+          <div style="font-size:10px;color:var(--text2);font-family:var(--mono);">${fmtDate(r.data_referto)}</div>
+          <div style="font-size:12px;margin-top:2px;">${r.patologia || '—'}</div>
+          ${r.referto_documento_id ? `<button onclick="apriDocumento(${r.referto_documento_id})" style="margin-top:6px;background:#FFF;border:0.5px solid var(--border);border-radius:10px;padding:3px 10px;font-size:11px;color:var(--text2);cursor:pointer;font-family:var(--font);">📄 Apri referto PDF</button>` : ''}
+        </div>`;
+    });
+  } else {
+    h += `<div class="empty">Nessun referto IZS registrato.</div>`;
+  }
+  return h + `</div>`;
+}
+
+// Giro Lucrezia: il bottone Referti apre/chiude il riquadro sotto il lotto (come la scheda soccida)
+function toggleRefertiGiro(lottoId, btn) {
+  const el = document.getElementById(`ltab-izs-${lottoId}`);
+  if(!el) return;
+  const apri = el.style.display === 'none';
+  el.style.display = apri ? 'block' : 'none';
+  btn.style.background = apri ? 'var(--accent)' : 'var(--bg2)';
+  btn.style.color = apri ? '#FFF' : 'var(--text2)';
+  btn.style.borderColor = apri ? 'var(--accent)' : 'var(--border)';
 }
 
 // ── TAB LOTTO ──
