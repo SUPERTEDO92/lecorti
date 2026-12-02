@@ -9,7 +9,13 @@ const Compiti = { resp: null, lista: [], responsabili: [], caricati: false, el: 
 
 (function compitiCss() {
   const css = `
-  .dot-red { background:var(--red); } .badge-red { background:var(--red-bg); color:var(--red); }
+  .dot-red { background:var(--red); }
+  .soccida-card.cmp-home { background:#2C4A6E; border-color:#2C4A6E; color:#F5F3EE; padding-top:14px; padding-bottom:14px; }
+  .soccida-card.cmp-home .soc-nome { font-size:17px; font-weight:600; color:#F5F3EE; }
+  .soccida-card.cmp-home .soc-meta, .soccida-card.cmp-home .soc-arrow { color:#C9D6E6; }
+  .cmp-home-ico { font-size:32px; line-height:1; }
+  .cmp-home-n { background:#F5F3EE; color:#2C4A6E; border-radius:20px; padding:3px 10px; font-size:13px; font-weight:700; font-family:var(--mono); }
+  .cmp-home-n.rosso { background:var(--red); color:#FFF; } .badge-red { background:var(--red-bg); color:var(--red); }
   .cmp-notif { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:var(--radius-lg,10px); margin-bottom:12px; font-size:12.5px; border:0.5px solid var(--border); background:#FFF; }
   .cmp-notif.ok { background:var(--green-bg); border-color:#B8DCC6; color:var(--green); }
   .cmp-notif.warn { background:var(--amber-bg); border-color:#E8C88A; color:var(--amber); }
@@ -75,7 +81,8 @@ async function compitiCarica(resp) {
 }
 
 // riquadro per la home della pagina (stesso markup delle altre card: soccida-card)
-function compitiCardHome(onclick) {
+// evidenza = true (samuele.html, claudio.html): colore e icona grande, diverso dalle schede degli allevamenti (Ruben 02/12/2026)
+function compitiCardHome(onclick, evidenza) {
   if (!Compiti.caricati) return '';
   const l = Compiti.lista;
   const daConf = l.filter(c => c.stato === 'DA_CONFERMARE').length;
@@ -85,6 +92,14 @@ function compitiCardHome(onclick) {
        pross ? `prossimo ${_cmpGiornoBreve(pross.data)}${pross.ora ? ' ore ' + _cmpOra(pross.ora) : ''}` : ''].filter(Boolean).join(' · ');
   const dot = daConf ? 'dot-red' : l.length ? 'dot-green' : 'dot-gray';
   const badge = daConf ? `<span class="soc-badge badge-red">${daConf}</span>` : l.length ? `<span class="soc-badge badge-green">${l.length}</span>` : '';
+  if (evidenza) {
+    const chip = daConf ? `<span class="cmp-home-n rosso">${daConf}</span>` : l.length ? `<span class="cmp-home-n">${l.length}</span>` : '';
+    return `<div class="soccida-card cmp-home" onclick="${onclick}" style="margin-bottom:8px;">
+      <div class="cmp-home-ico">📅</div>
+      <div class="soc-main"><div class="soc-nome">Compiti</div><div class="soc-meta">${meta}</div></div>
+      ${chip}<span class="soc-arrow">&#8250;</span>
+    </div>`;
+  }
   return `<div class="soccida-card" onclick="${onclick}" style="margin-bottom:8px;">
       <div class="dot ${dot}"></div>
       <div class="soc-main"><div class="soc-nome">📅 Compiti</div><div class="soc-meta">${meta}</div></div>
