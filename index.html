@@ -736,6 +736,15 @@
   </div>
 </div>
 
+<!-- DOCUMENTI CARICATI DAI RESPONSABILI (bottone Carica documento di Samuele/Claudio, 02/12/2026) -->
+<div class="page" id="page-caricati">
+  <img src="img/bg-home-piglets.jpg" alt="" class="bg-hero">
+  <div style="padding:14px;">
+    <div class="section-sep" style="padding:0;margin-bottom:8px;">📥 Documenti caricati da Samuele e Claudio</div>
+    <div id="caricati-content"><div class="loading">Caricamento...</div></div>
+  </div>
+</div>
+
 <div class="page" id="page-ordini">
   <img src="img/bg-home-piglets.jpg" alt="" class="bg-hero">
   <div style="padding:14px;">
@@ -1277,6 +1286,7 @@
 
 <script src="lecorti-shared.js"></script>
 <script src="compiti.js"></script>
+<script src="caricamenti.js"></script>
 <script>
 const MACELLI = ['ANNONI','FRATELLI CAPPOLA','GHINZELLI','MARTELLI','MEC','PINI ITALIA','COSTA','ZANDALAZINI','SASSI','LINGIARDI','BERTESAGO','FESTA','ROVESCALA','__MANUALE__'];
 const CESSIONARI = ['FM FONTANELLE','OPAS','OPAS ALIMENTARE','__MANUALE__'];
@@ -1342,6 +1352,8 @@ async function loadAll() {
   try { allOrdiniB2B = await caricaOrdiniB2B(); } catch(e) { allOrdiniB2B = []; }
   // Compiti dei responsabili (carichi, trasferimenti) con conferma via notifica — 30/11/2026
   try { await compitiCarica('RUBEN'); } catch(e) {}
+  // Documenti caricati dai responsabili con il bottone "Carica documento" — 02/12/2026
+  try { await caricamentiCarica('RUBEN'); } catch(e) {}
   renderHome();
   renderStorico();
   renderTrasferimenti();
@@ -1513,6 +1525,7 @@ function showPage(name, lottoId, meta) {
   if(name === 'documentale') renderDocumentale();
   if(name === 'ordini') renderOrdini();
   if(name === 'compiti') compitiRender(document.getElementById('compiti-content'));
+  if(name === 'caricati') caricamentiRender(document.getElementById('caricati-content'));
   if(name === 'analisi' && lottoId) { currentLottoId = lottoId; renderAnalisi(lottoId); }
   if(name === 'analisi' && !lottoId && currentLottoId) renderAnalisi(currentLottoId);
   if(name === 'note' && lottoId) { currentNoteLottoId = lottoId; currentNoteIsSoccida = !!(meta && meta.soccida); renderNote(lottoId, currentNoteIsSoccida); }
@@ -2032,7 +2045,8 @@ function renderHome() {
   const ingrasso = socWithLotti.filter(s => s.tipo === 'ingrasso' || s.tipo === 'mista');
   const svezzamento = socWithLotti.filter(s => s.tipo === 'svezzamento');
 
-  let html = (Compiti.caricati ? `<div class="section-sep">Lavori</div><div class="soccide-list">${compitiCardHome("showPage('compiti')").replace(' style="margin-bottom:8px;"', '')}</div>` : '') + renderOrdiniCard();
+  const _lavori = (Compiti.caricati ? compitiCardHome("showPage('compiti')").replace(' style="margin-bottom:8px;"', '') : '') + caricamentiCardHome("showPage('caricati')");
+  let html = (_lavori ? `<div class="section-sep">Lavori</div><div class="soccide-list">${_lavori}</div>` : '') + renderOrdiniCard();
 
   html += `<div class="section-sep">Scrofaia</div><div class="soccide-list">
     <div class="soccida-card" onclick="apriGiroLucreziaConAnimazione()">
@@ -5651,9 +5665,15 @@ async function salvaModificaLotto() {
 // Start
 loadAll().then(() => {
   if(compitiDaHash(location.hash)) { history.replaceState(null, '', location.pathname); showPage('compiti'); }
+  else if(caricamentiDaHash(location.hash)) { history.replaceState(null, '', location.pathname); showPage('caricati'); }
 });
 // tocco su una notifica con la pagina già aperta (es. "Samuele ha confermato")
 window.addEventListener('hashchange', () => {
+  if(caricamentiDaHash(location.hash)) {   // notifica "Documento caricato da …" con la pagina già aperta
+    history.replaceState(null, '', location.pathname);
+    caricamentiCarica('RUBEN').then(() => { renderHome(); showPage('caricati'); });
+    return;
+  }
   if(!compitiDaHash(location.hash)) return;
   history.replaceState(null, '', location.pathname);
   compitiCarica('RUBEN').then(() => { renderHome(); showPage('compiti'); });
