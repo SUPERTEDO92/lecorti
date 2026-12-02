@@ -226,6 +226,7 @@
     <button class="nav-btn active" id="nav-soccide" onclick="vaiA('soccide')">Soccide</button>
     <button class="nav-btn" id="nav-macelli" onclick="vaiA('macelli')">🏭 Macelli</button>
     <button class="nav-btn" id="nav-manuali" onclick="vaiA('manuali')">📚 Manuali</button>
+    <button class="nav-btn" id="nav-carica" onclick="vaiA('carica')">📤 Carica</button>
     <button class="nav-btn" id="nav-compiti" onclick="vaiA('compiti')">📅 Compiti</button>
   </div>
 </div>
@@ -236,6 +237,7 @@
 
 <script src="lecorti-shared.js"></script>
 <script src="compiti.js"></script>
+<script src="caricamenti.js"></script>
 <script>
 // Soccide di Samuele: nome nel DB → nome mostrato (CATERINA = Cascina Santa Caterina, aggiunta 16/11/2026)
 const SOCCIDE_MOSTRATE = ['FILIPPINI', 'MIGLIORATI', 'SCARATTI', 'CATERINA'];
@@ -323,15 +325,18 @@ function setNav(n) {
   document.getElementById('nav-macelli').classList.toggle('active', n === 'macelli');
   document.getElementById('nav-manuali').classList.toggle('active', n === 'manuali');
   document.getElementById('nav-compiti').classList.toggle('active', n === 'compiti');
+  document.getElementById('nav-carica').classList.toggle('active', n === 'carica');
 }
 // voce del menu: chiude il menu e cambia pagina con la stessa transizione delle schede
 function vaiA(n) {
   setNav(n);
   vistaCompiti = false;
   vistaPesi = false;
+  vistaCarica = false;
   const nav = document.getElementById('topbar-nav');
   if (!nav.classList.contains('collapsed')) toggleTopbarNav();
   if (n === 'compiti') apriCompiti();
+  else if (n === 'carica') apriCarica();
   else if (n === 'macelli') renderRubricaMacelli();
   else if (n === 'manuali') apriManuali();
   else transizioneMandria(() => renderLista());
@@ -354,7 +359,29 @@ function mostraCompiti() {
     <div id="compiti-box"></div>`;
   compitiRender(document.getElementById('compiti-box'));
 }
+// ── CARICA DOCUMENTO (02/12/2026): DDT, referti, conteggi fotografati o in PDF → gestionale + notifica a Ruben.
+// Modulo condiviso caricamenti.js (edge function carica-dal-campo). La spunta verde compare solo a file salvato e verificato.
+let vistaCarica = false;
+function apriCarica() {
+  setNav('carica');
+  transizioneMandria(() => mostraCarica());
+}
+function mostraCarica() {
+  vistaCarica = true;
+  vistaCompiti = false;
+  soccidaAttiva = null;
+  document.getElementById('content').innerHTML = `<div class="detail-sticky-wrap">
+      <button class="back-btn" onclick="vistaCarica = false; setNav('soccide'); transizioneMandria(() => renderLista())">← Soccide</button>
+      <div class="soccida-header"><div class="soccida-title">📤 CARICA DOCUMENTO</div></div>
+    </div>
+    <div id="carica-box"></div>`;
+  caricamentiRender(document.getElementById('carica-box'));
+}
+function soccideCarica() {
+  return SOCCIDE_MOSTRATE.map(n => allSoccide.find(s => s.nome === n)).filter(Boolean).map(s => ({ id: s.id, nome: s.nome, etichetta: etichetta(s.nome) }));
+}
 window.addEventListener('hashchange', () => {
+  if (location.hash === '#carica') { history.replaceState(null, '', location.pathname); apriCarica(); return; }
   if (!compitiDaHash(location.hash)) return;
   history.replaceState(null, '', location.pathname);
   compitiCarica('SAMUELE').then(() => apriCompiti());
@@ -483,6 +510,9 @@ async function loadAll() {
     return;
   }
   await compitiCarica('SAMUELE');
+  await caricamentiCarica('SAMUELE', soccideCarica());
+  if (location.hash === '#carica') { history.replaceState(null, '', location.pathname); apriCarica(); return; }
+  if (vistaCarica) { mostraCarica(); return; }
   if (compitiDaHash(location.hash)) { history.replaceState(null, '', location.pathname); apriCompiti(); return; }
   if (vistaCompiti) { mostraCompiti(); return; }
   if (location.hash === '#pesi') { history.replaceState(null, '', location.pathname); apriPesi(); return; }
@@ -495,7 +525,8 @@ function renderLista() {
   vistaPesi = false;
   const nPesi = allDaPesare.filter(m => m.quantita_provvisoria).length;
   vistaCompiti = false;
-  const html = compitiCardHome('apriCompiti()') + (nPesi ? `<div class="soccida-card" onclick="apriPesi()" style="background:var(--amber-bg);border-color:#E8C88A;margin-bottom:8px;">
+  vistaCarica = false;
+  const html = caricamentiCardHome('apriCarica()') + compitiCardHome('apriCompiti()') + (nPesi ? `<div class="soccida-card" onclick="apriPesi()" style="background:var(--amber-bg);border-color:#E8C88A;margin-bottom:8px;">
       <div style="font-size:18px;line-height:1;">⚖️</div>
       <div class="soc-main"><div class="soc-nome">Pesi mangime da inserire</div><div class="soc-meta">bolle a 1 kg delle tue soccide</div></div>
       <span class="soc-badge badge-amber">${nPesi}</span>
