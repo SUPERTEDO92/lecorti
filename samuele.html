@@ -144,6 +144,7 @@
   .mangime-item:last-child { border-bottom: none; }
   .mangime-item-top { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); }
   .mangime-item-desc { color: var(--text2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lotto-sep { height: 4px; border-radius: 2px; background: var(--text); opacity: .18; margin: 30px 0 26px; }
   .ltab-active { border-color: var(--accent) !important; background: var(--accent) !important; color: #FFF !important; }
 
   .simple-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 0.5px solid var(--border); background: #FFF; }
@@ -782,7 +783,8 @@ function render() {
     const c = contiLotto(lotto);
     const pesi = pesiLotto(lotto, ingLotto);
     const gg = giorniDa(lotto.data_ingresso);
-    const tab = ['referti', 'note'].includes(tabAttiva[lotto.id]) ? tabAttiva[lotto.id] : 'mortalita';
+    // schede chiuse finché non si tocca il bottone (Ruben 02/12/2026), restano aperte dopo un salvataggio
+    const tab = ['mortalita', 'referti', 'note'].includes(tabAttiva[lotto.id]) ? tabAttiva[lotto.id] : null;
     const refLotto = allSanitario.filter(r => r.lotto_id === lotto.id);
     const vis = t => t === tab ? '' : ' style="display:none;"';
 
@@ -937,7 +939,7 @@ function render() {
     }
     html += `</div>`;
 
-    html += `<div style="border-top:1px solid var(--border);margin:16px 0"></div>`;
+    html += `<div class="lotto-sep"></div>`;
   });
 
   content.innerHTML = html;
@@ -955,6 +957,7 @@ function limitaMortalita() {
 }
 
 function switchTab(lottoId, tab) {
+  if (tabAttiva[lottoId] === tab) tab = null;   // secondo tocco sulla stessa scheda = chiude
   tabAttiva[lottoId] = tab;
   ['mortalita', 'referti', 'note'].forEach(t => {
     const el = document.getElementById(`ltab-${t}-${lottoId}`);
