@@ -162,7 +162,7 @@
   .mappa-list { margin-top: 8px; display: none; }
   .mappa-list.open { display: block; }
   .mappa-item { display: block; width: 100%; text-align: left; background: rgba(245,243,238,.08); color: #F5F3EE; border: none; border-radius: 8px; padding: 7px 10px; margin-top: 4px; font-size: 12px; font-family: var(--font); cursor: pointer; }
-  .detail-sub { font-size: 11px; color: #AAA; margin-top: 3px; }
+
   /* MANGIME (riga sotto nome soccida) */
   .mangime-wrap { margin: 8px 0 10px; background: #FFF; border: 0.5px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
   .mangime-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; font-size: 12px; font-family: var(--font); cursor: pointer; color: var(--text); }
@@ -211,16 +211,9 @@
   .tot-label { font-size: 15px; font-weight: 500; color: var(--green); }
   .tot-val { font-size: 15px; font-weight: 500; color: var(--green); font-family: var(--mono); }
 
-  /* PRESENTI BAR */
-  .presenti-bar {
-    background: var(--green-bg); border: 0.5px solid #B8DECA;
-    border-radius: var(--radius-lg); padding: 12px 14px;
-    display: flex; align-items: center; gap: 12px;
-    box-shadow: var(--shadow-sm);
-  }
-  .presenti-num { font-size: 26px; font-weight: 500; color: var(--green); font-family: var(--mono); }
-  .presenti-label { font-size: 12px; color: var(--green); }
-  .presenti-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+
+
 
   /* STORICO */
   .filter-bar { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; margin-bottom: 10px; }
@@ -272,9 +265,9 @@
   /* TRASFERIMENTI */
   .trasfrow { padding: 10px 14px; border-bottom: 2px solid #B8B2A2; }
   .trasfrow:last-child { border-bottom: none; }
-  .trasf-top { display: flex; justify-content: space-between; margin-bottom: 3px; }
-  .trasf-da { font-size: 12px; font-weight: 500; }
-  .trasf-a { font-size: 11px; color: var(--text2); }
+
+
+
   .trasf-line { display: flex; gap: 0; }
   .tc { flex: 1; }
   .tc-label { font-size: 9px; color: var(--text3); font-family: var(--mono); text-transform: uppercase; }
@@ -284,11 +277,7 @@
   .loading { text-align: center; padding: 40px 20px; color: var(--text2); font-size: 13px; font-family: var(--mono); }
   .empty { text-align: center; padding: 30px; color: var(--text3); font-size: 12px; }
 
-  /* SCROLL */
-  .scroll-area { overflow-y: auto; }
 
-  /* BOTTONI AZIONE LOTTO */
-  .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
   .btn-izs {
     display: flex; align-items: center; justify-content: center; gap: 7px;
     padding: 11px 14px; border-radius: var(--radius-lg); border: none;
@@ -297,15 +286,8 @@
     cursor: pointer; transition: all .15s;
   }
   .btn-izs:hover { background: #8A2020; }
-  .btn-print {
-    display: flex; align-items: center; justify-content: center; gap: 7px;
-    padding: 11px 14px; border-radius: var(--radius-lg);
-    border: 0.5px solid var(--border2);
-    background: #FFF; color: var(--text);
-    font-size: 12px; font-family: var(--font); font-weight: 500;
-    cursor: pointer; transition: all .15s;
-  }
-  .btn-print:hover { background: var(--bg2); border-color: var(--text); }
+
+
 
   /* PAGINA ANALISI IZS */
   .izs-header {
@@ -329,7 +311,7 @@
   .referto-lotto { font-size: 10px; font-family: var(--mono); color: var(--text2); background: var(--bg2); padding: 2px 7px; border-radius: 10px; }
   .referto-body { padding: 10px 14px; }
   .referto-patologia { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
-  .referto-note { font-size: 11px; color: var(--text2); }
+
   .referto-empty { text-align: center; padding: 32px 20px; color: var(--text3); font-size: 12px; background: #FFF; border: 0.5px solid var(--border); border-radius: var(--radius-lg); }
 
   /* GRAFICO MORTALITÀ */
@@ -342,11 +324,6 @@
   .chart-wrap { position: relative; width: 100%; height: 160px; }
   canvas.mort-chart { width: 100% !important; height: 160px !important; }
 
-  /* PAGINA STAMPA */
-  .print-page {
-    background: #FFF; min-height: 100vh;
-    padding: 24px 20px; max-width: 480px; margin: 0 auto;
-  }
   .print-header {
     border-bottom: 2px solid var(--text); padding-bottom: 12px; margin-bottom: 16px;
   }
@@ -459,25 +436,19 @@
 
   /* ── MICRO-ANIMAZIONI — bottoni, hover, transizioni (31/07/2026, ritmo regolato) ── */
   @media (prefers-reduced-motion: no-preference) {
-    button,
-    .nav-btn, .chip, .soccida-card, .back-btn, .btn-izs, .btn-print,
-    .btn-ilaria, .ltab, .btn-do-print, .btn-back-print {
+    button, .nav-btn, .chip, .soccida-card, .back-btn, .btn-izs, .btn-ilaria, .ltab, .btn-do-print, .btn-back-print {
       transition: transform .24s cubic-bezier(.34,1.56,.64,1),
                   background-color .18s ease, border-color .18s ease,
                   box-shadow .26s ease, opacity .18s ease;
     }
-    button:active:not(:disabled),
-    .nav-btn:active, .chip:active, .soccida-card:active, .back-btn:active,
-    .btn-izs:active, .btn-print:active, .btn-ilaria:active, .ltab:active,
-    .btn-do-print:active, .btn-back-print:active {
+    button:active:not(:disabled), .nav-btn:active, .chip:active, .soccida-card:active, .back-btn:active, .btn-izs:active, .btn-ilaria:active, .ltab:active, .btn-do-print:active, .btn-back-print:active {
       transform: scale(.88);
     }
   }
   /* hover: sollevamento + ombra — SOLO su dispositivi con mouse reale (evita che il tocco su mobile
      attivi :hover per un istante facendo "saltare" il pulsante appena appare) */
   @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-    .nav-btn:hover:not(.active), .back-btn:hover, .btn-izs:hover, .btn-print:hover,
-    .btn-ilaria:hover, .btn-do-print:hover, .chip:hover:not(.active) {
+    .nav-btn:hover:not(.active), .back-btn:hover, .btn-izs:hover, .btn-ilaria:hover, .btn-do-print:hover, .chip:hover:not(.active) {
       transform: translateY(-2px);
       box-shadow: 0 4px 12px rgba(26,26,24,.14);
     }
@@ -2084,7 +2055,6 @@ const GL_SVEZZAMENTO = 'LUCREZIA SVEZZAMENTO';
 const GL_PEDRONI = 'PEDRONI';
 const GL_INGRASSO = 'LUCREZIA INGRASSO';
 const GL_GG_SVEZZAMENTO = 60;   // permanenza indicativa in svezzamento prima dell'ingrasso
-const GL_GG_LAVAGGIO = 6;       // vuoto/lavaggio sito prima della banda successiva
 const GL_GG_CICLO_BANDA = 21;   // intervallo tra una banda e la successiva
 let _glSlot = null;             // sito aperto (null = vista d'insieme)
 
@@ -2105,21 +2075,6 @@ function glGruppiBande() {
   return gruppi;
 }
 
-// Un sito è "occupato" se ha una banda entrata da meno di (permanenza + lavaggio) giorni — solo per il promemoria, sola lettura
-function glSitoOccupato(nomeSito, dataRif) {
-  const soc = allSoccide.find(s => s.nome === nomeSito);
-  if(!soc) return { occupato:false, count:0 };
-  const rif = dataRif ? new Date(dataRif) : new Date();
-  const attivi = allLotti.filter(l => l.soccida_id === soc.id && l.attivo && l.codice_banda).filter(l => {
-    const ggPermanenza = Math.floor((rif - new Date(l.data_ingresso)) / 86400000);
-    return ggPermanenza < (GL_GG_SVEZZAMENTO + GL_GG_LAVAGGIO);
-  });
-  return { occupato: attivi.length > 0, count: attivi.length };
-}
-function glSuggerisciSito(dataRif) {
-  // Dal 23/10/2026 lo svezzamento interno Lucrezia è chiuso (Ruben): tutta la produzione va a Pedroni
-  return GL_PEDRONI;
-}
 
 // Ultima banda creata — quella la cui prima fase (ingresso a svezzamento) è più recente,
 // indipendentemente dal prefisso del codice_banda (robusto anche per bande di test)
@@ -2149,7 +2104,6 @@ function renderGiroLucrezia() {
     const prox = new Date(ultima.dataIngresso);
     prox.setDate(prox.getDate() + GL_GG_CICLO_BANDA);
     const proxStr = prox.toISOString().slice(0,10);
-    const sito = glSuggerisciSito(proxStr);
     const sitoLabel = 'Pedroni';
     const oggi = new Date(); oggi.setHours(0,0,0,0);
     const scaduta = prox <= oggi;
@@ -2549,28 +2503,6 @@ function ordinaProposte(righe) {
   return righe.sort((a,b) => rango(a.stato) - rango(b.stato) || (a.ordinare_entro||'9').localeCompare(b.ordinare_entro||'9') || a.soccida.localeCompare(b.soccida));
 }
 
-function renderOrdiniCard() {
-  if(!allProposteOrdini.length) return '';
-  const oggi = allProposteOrdini.filter(p => p.stato === 'ORDINA OGGI').length;
-  const domani = allProposteOrdini.filter(p => p.stato === 'ORDINA DOMANI').length;
-  const ritardi = allOrdiniB2B.filter(r => /RITARDO/.test(r.stato)).length;
-  const dot = oggi || ritardi ? 'dot-red' : domani ? 'dot-amber' : 'dot-green';
-  const meta = oggi || domani || ritardi
-    ? [oggi ? `${oggi} da ordinare oggi` : '', domani ? `${domani} domani` : '', ritardi ? `${ritardi} consegne in ritardo` : ''].filter(Boolean).join(' · ')
-    : `${allProposteOrdini.length} allevamenti · niente da ordinare`;
-  const badge = oggi ? `<span class="soc-badge badge-red">${oggi}</span>` : domani ? `<span class="soc-badge badge-amber">${domani}</span>` : '';
-  return `<div class="section-sep">Mangime</div><div class="soccide-list">
-    <div class="soccida-card" onclick="showPage('ordini')">
-      <div class="dot ${dot}"></div>
-      <div class="soc-main">
-        <div class="soc-nome">🛒 Ordini mangime</div>
-        <div class="soc-meta">${meta}</div>
-      </div>
-      ${badge}
-      <span class="soc-arrow">&#8250;</span>
-    </div>
-  </div>`;
-}
 
 // Una scheda per allevamento (Ruben 13/11/2026: "raggruppa per allevamento e tieni controllato che gli ordini coprano
 // il mangime necessario"): scorta, fino a quando arriva il mangime contando gli ordini B2B ancora da consegnare
@@ -3288,7 +3220,6 @@ function renderStoricoList() {
       const totCapiG = righe.reduce((s,u) => s+(u.capi||0), 0);
       const totKgG = righe.reduce((s,u) => s+(parseFloat(u.kg_totali)||0), 0);
       const totLiqG = righe.reduce((s,u) => s+(u.liquidazione||0), 0);
-      const mediaG = totCapiG && totKgG ? fmt(totKgG/totCapiG,1) : '—';
       const valoreCapoG = (totLiqG && totCapiG) ? totLiqG/totCapiG : null;
       const tuttiLiquidati = righe.every(u => u.liquidazione);
       const prezzoMedio = totKgG ? righe.reduce((s,u) => s+((u.prezzo_kg||0)*(parseFloat(u.kg_totali)||0)),0)/totKgG : null;
@@ -4257,26 +4188,6 @@ function chiudiNota() {
   _notaSoccidaGeneraleId = null;
 }
 
-// Comprime una foto lato client prima dell'upload (canvas: max 1600px lato lungo,
-// JPEG qualità 0.72) — da 3-4MB di una foto da telefono si scende tipicamente
-// a 150-400KB, sufficiente per consultazione su schermo senza appesantire Storage
-function compressImage(file, maxDim = 1600, quality = 0.72) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      let { width, height } = img;
-      if(width > height && width > maxDim) { height = Math.round(height * maxDim / width); width = maxDim; }
-      else if(height >= width && height > maxDim) { width = Math.round(width * maxDim / height); height = maxDim; }
-      const canvas = document.createElement('canvas');
-      canvas.width = width; canvas.height = height;
-      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-      canvas.toBlob(blob => { URL.revokeObjectURL(url); blob ? resolve(blob) : reject(new Error('Compressione fallita')); }, 'image/jpeg', quality);
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Immagine non leggibile')); };
-    img.src = url;
-  });
-}
 
 async function salvaNota() {
   const data = document.getElementById('nota-data').value;

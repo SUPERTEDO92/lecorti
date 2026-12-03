@@ -255,6 +255,7 @@ function stampaTrasferimenti() {
   </body></html>`;
 
   const w = window.open('','_blank');
+  if (!w) { showToast('Il browser ha bloccato la finestra di stampa: consenti i popup per questa pagina'); return; }
   w.document.write(html);
   w.document.close();
   w.print();
@@ -652,6 +653,7 @@ function stampaTutto() {
   </body></html>`;
 
   const w = window.open('','_blank');
+  if (!w) { showToast('Il browser ha bloccato la finestra di stampa: consenti i popup per questa pagina'); return; }
   w.document.write(html);
   w.document.close();
   w.print();

@@ -258,8 +258,6 @@ const GL_INGRASSO = 'LUCREZIA INGRASSO';
 const GL_NOMI = [GL_SVEZZAMENTO, GL_PEDRONI, GL_INGRASSO];
 const ALTRE_SOCCIDE = ['VEZZOLI', 'SEMENZA'];
 const SOCCIDE_MOSTRATE = [...GL_NOMI, ...ALTRE_SOCCIDE];
-const GL_GG_SVEZZAMENTO = 60;
-const GL_GG_LAVAGGIO = 6;
 const GL_GG_CICLO_BANDA = 21;
 
 let allSoccide = [], allLotti = [], allUscite = [], allTrasferimenti = [], allMortalita = [], allSanitario = [], allIngressi = [], allNoteVet = [];
@@ -437,20 +435,6 @@ function glGruppiBande() {
   return gruppi;
 }
 
-function glSitoOccupato(nomeSito, dataRif) {
-  const soc = allSoccide.find(s => s.nome === nomeSito);
-  if(!soc) return { occupato:false, count:0 };
-  const rif = dataRif ? new Date(dataRif) : new Date();
-  const attivi = allLotti.filter(l => l.soccida_id === soc.id && l.attivo && l.codice_banda).filter(l => {
-    const ggPermanenza = Math.floor((rif - new Date(l.data_ingresso)) / 86400000);
-    return ggPermanenza < (GL_GG_SVEZZAMENTO + GL_GG_LAVAGGIO);
-  });
-  return { occupato: attivi.length > 0, count: attivi.length };
-}
-function glSuggerisciSito(dataRif) {
-  // Dal 23/10/2026 lo svezzamento interno Lucrezia è chiuso (Ruben): tutta la produzione va a Pedroni
-  return GL_PEDRONI;
-}
 function glUltimaBandaInfo() {
   const gruppi = glGruppiBande();
   const codici = Object.keys(gruppi);
@@ -473,7 +457,6 @@ function renderGiroLucrezia() {
     const prox = new Date(ultima.dataIngresso);
     prox.setDate(prox.getDate() + GL_GG_CICLO_BANDA);
     const proxStr = prox.toISOString().slice(0,10);
-    const sito = glSuggerisciSito(proxStr);
     const sitoLabel = 'Pedroni';
     const oggi = new Date(); oggi.setHours(0,0,0,0);
     const scaduta = prox <= oggi;
