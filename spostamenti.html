@@ -120,7 +120,7 @@ function stampaMese(mese) {
 }
 const fmtEuro = n => '€ ' + Number(n).toFixed(2).replace('.', ',');
 async function loadSpostamenti() {
-  const dati = await sb('spostamenti', '?select=*&order=data_spostamento.desc,ora.desc.nullslast&limit=500');
+  const dati = await sb('spostamenti', '?select=*&order=data_spostamento.desc,ora.desc.nullslast');
 
   if (!Array.isArray(dati) || dati.length === 0) {
     document.getElementById('spost-content').innerHTML = `<div class="empty">Nessuno spostamento registrato.</div>`;
@@ -162,7 +162,7 @@ async function loadSpostamenti() {
 
 // Sottosezione Pranzi in trasferta (scontrino + ricevuta del bancomat, foto unica): tocco sulla riga = apre la foto
 async function loadPranzi() {
-  const dati = await sb('spese_trasferta', '?select=*&order=data_spesa.desc,ora.desc.nullslast&limit=500');
+  const dati = await sb('spese_trasferta', '?select=*&order=data_spesa.desc,ora.desc.nullslast');
   const summary = document.getElementById('spost-summary');
   if (!Array.isArray(dati) || dati.length === 0) {
     document.getElementById('spost-content').innerHTML = `<div class="empty">Nessun pranzo registrato. Manda a Claude in chat la foto dello scontrino e della ricevuta del bancomat.</div>`;
