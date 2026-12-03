@@ -60,6 +60,8 @@ const CAR_MACELLI_BASE = ['ANNONI', 'FRATELLI CAPPOLA', 'OPAS Alimentare', 'AGRI
   .car-v-tit .fr { color:var(--c-t3); font-weight:400; margin:0 3px; }
   .car-v-meta { font-size:12px; color:var(--c-t2); margin-top:2px; }
   .car-v-note { font-size:12px; margin-top:4px; white-space:pre-wrap; color:#1A1A18; }
+  .car-v-cam { font-size:17px; font-weight:800; margin-top:4px; letter-spacing:.01em; }
+  .car-v-ok.parz { background:#9A6010; }
   .car-v-ok { display:inline-block; font-size:11.5px; color:#FFF; background:var(--c-ok); border-radius:20px; padding:2px 8px; font-weight:600; margin-top:5px; }
   .car-add { border:1px dashed var(--c-bordo); background:none; border-radius:8px; padding:8px; font-size:12.5px; color:var(--c-blu); font-weight:600; cursor:pointer; font-family:inherit; }
   .car-add:active { background:#EDEAE3; }
@@ -142,13 +144,14 @@ function _carDisegna() {
     const nome = _carSocNome(r.soccida_id).toUpperCase();
     if (!nome) return null;
     const k = nome + '|' + r.data;
-    const bolle = Carichi.uscite.filter(u => (u.soccida_nome || '').toUpperCase() === nome && u.data_uscita === r.data);
+    const camionUsciti = [...new Set(Carichi.uscite
+      .filter(u => (u.soccida_nome || '').toUpperCase() === nome && u.data_uscita === r.data)
+      .map(u => (u.numero_ddt || ('id' + u.id)).trim().toUpperCase()))];
     const i = usate[k] || 0;
     const quante = Math.max(1, r.camion || 1);
-    if (bolle.length <= i) return null;
+    if (camionUsciti.length <= i) return null;
     usate[k] = i + quante;
-    const mie = bolle.slice(i, i + quante);
-    return { capi: mie.reduce((s, u) => s + (u.capi || 0), 0), ddt: mie.map(u => u.numero_ddt).filter(Boolean) };
+    return { fatti: Math.min(quante, camionUsciti.length - i), quante };
   };
 
   const carichi = Carichi.righe.filter(r => r.tipo !== 'VISITA');
@@ -167,7 +170,7 @@ function _carDisegna() {
     </div>
     <div class="car-riep"><div><b>${viaggi}</b><span>${viaggi === 1 ? 'viaggio' : 'viaggi'}</span></div>
       <div><b>${allev}</b><span>${allev === 1 ? 'allevamento' : 'allevamenti'}</span></div>
-      <div><b>${capiTot ? capiTot.toLocaleString('it-IT') : '—'}</b><span>capi</span></div>
+      ${capiTot ? `<div><b>${capiTot.toLocaleString('it-IT')}</b><span>capi</span></div>` : ''}
       ${visite ? `<div><b style="color:#C0392B">${visite}</b><span>${visite === 1 ? 'visita vet.' : 'visite vet.'}</span></div>` : ''}</div>
     <div class="car-leg"><span><i style="background:#D4A000"></i>Suinetti</span><span><i style="background:#2A7A4B"></i>Grassi</span><span><i style="background:#C0392B"></i>Visita veterinaria</span></div>
     <div class="car-giorni${Carichi.largo ? ' largo' : ''}">`;
@@ -194,7 +197,7 @@ function _carDisegna() {
         return;
       }
       const cam = Math.max(1, r.camion || 1);
-      const etichetta = cam === 1 ? `${_CAR_ORD[n] || (n + 1) + '°'} viaggio` : `${_CAR_ORD[n] || (n + 1) + '°'}–${_CAR_ORD[n + cam - 1] || (n + cam) + '°'} viaggio · ${cam} camion`;
+      const etichetta = cam === 1 ? `${_CAR_ORD[n] || (n + 1) + '°'} viaggio` : '';
       n += cam;
       const f = fatto(r);
       const soc = _carSocNome(r.soccida_id) || '—';
@@ -203,9 +206,10 @@ function _carDisegna() {
       html += `<div class="car-v ${suin ? 'suinetti' : 'grassi'}${f ? ' fatto' : ''}${Carichi.modifica ? ' tocca' : ''}"${Carichi.modifica ? ` onclick="carichiApri(${r.id})"` : ''}>
           <div class="car-v-n"><span class="car-v-tipo">${suin ? 'SUINETTI' : 'GRASSI'}</span>${etichetta}${r.ora ? `<span class="car-v-ora">${String(r.ora).slice(0, 5)}</span>` : ''}</div>
           <div class="car-v-tit">${_carE(soc)}${r.macello ? `<span class="fr">→</span>${_carE(r.macello)}` : ''}</div>
+          ${cam > 1 ? `<div class="car-v-cam">🚛 ${cam} camion</div>` : ''}
           ${meta ? `<div class="car-v-meta">${meta}</div>` : ''}
           ${r.note ? `<div class="car-v-note">${_carE(r.note)}</div>` : ''}
-          ${f ? `<div class="car-v-ok">✓ Caricato${f.capi ? ` · ${f.capi.toLocaleString('it-IT')} capi` : ''}${f.ddt.length ? ` · DDT ${_carE(f.ddt.join(', '))}` : ''}</div>` : ''}
+          ${f ? `<div class="car-v-ok${f.fatti < f.quante ? ' parz' : ''}">✓ ${f.fatti < f.quante ? `Caricato ${f.fatti} di ${f.quante}` : 'Caricato'}</div>` : ''}
         </div>`;
     });
     if (Carichi.modifica) html += `<button class="car-add" onclick="carichiApri(null, '${g}')">+ Aggiungi</button>`;
