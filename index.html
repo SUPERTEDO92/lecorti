@@ -119,6 +119,9 @@
   .badge-red { background: var(--red-bg); color: var(--red); }
   .dot-red { background: var(--red); }
   /* RIGA RAPIDA IN HOME: Compiti · Documenti · Ordini affiancati (Ruben 02/12/2026: "pesano via molto spazio") */
+  .cmp-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .cmp-tab { flex: 1; padding: 10px 8px; border-radius: 20px; border: 0.5px solid var(--border); background: #FFF; font-family: var(--font); font-size: 13px; font-weight: 500; color: var(--text2); cursor: pointer; }
+  .cmp-tab.active { background: var(--text); color: #F5F3EE; border-color: var(--text); }
   .home-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 2px; }
   .home-tile { position: relative; background: #FFF; border: 0.5px solid var(--border); border-radius: var(--radius-lg);
     padding: 10px 6px 9px; text-align: center; cursor: pointer; box-shadow: var(--shadow-sm); min-width: 0; }
@@ -712,18 +715,15 @@
 <div class="page" id="page-compiti">
   <img src="img/bg-home-piglets.jpg" alt="" class="bg-hero">
   <div style="padding:14px;">
-    <div class="section-sep" style="padding:0;margin-bottom:8px;">📅 Compiti dei responsabili</div>
+    <div class="cmp-tabs">
+      <button class="cmp-tab active" id="cmp-tab-compiti" onclick="compitiTab('compiti')">📅 Compiti</button>
+      <button class="cmp-tab" id="cmp-tab-carichi" onclick="compitiTab('carichi')">🚚 Calendario carichi</button>
+    </div>
     <div id="compiti-content"><div class="loading">Caricamento...</div></div>
-  </div>
-</div>
-
-<!-- CALENDARIO CARICHI (Ruben inserisce, il titolare vede da calendario.html, 03/12/2026) -->
-<div class="page" id="page-carichi">
-  <img src="img/bg-home-piglets.jpg" alt="" class="bg-hero">
-  <div style="padding:14px;">
-    <div class="section-sep" style="padding:0;margin-bottom:8px;display:flex;align-items:center;gap:8px;">🚚 Calendario carichi
-      <button onclick="carichiCopiaLink(this)" style="margin-left:auto;border:0.5px solid var(--border);background:#FFF;border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:var(--font);text-transform:none;letter-spacing:0;">🔗 Link per il capo</button></div>
-    <div id="carichi-content"><div class="loading">Caricamento...</div></div>
+    <div id="carichi-box" style="display:none;">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><button onclick="carichiCopiaLink(this)" style="border:0.5px solid var(--border);background:#FFF;border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:var(--font);">🔗 Link per il capo</button></div>
+      <div id="carichi-content"></div>
+    </div>
   </div>
 </div>
 
@@ -1520,8 +1520,7 @@ function showPage(name, lottoId, meta) {
   if(name === 'girolucrezia') { _glSlot = null; renderGiroLucrezia(); }
   if(name === 'documentale') renderDocumentale();
   if(name === 'ordini') renderOrdini();
-  if(name === 'compiti') compitiRender(document.getElementById('compiti-content'));
-  if(name === 'carichi') carichiRender(document.getElementById('carichi-content'), { modifica: true, largo: false });
+  if(name === 'compiti') { compitiTab(_cmpTab); }
   if(name === 'caricati') caricamentiRender(document.getElementById('caricati-content'));
   if(name === 'analisi' && lottoId) { currentLottoId = lottoId; renderAnalisi(lottoId); }
   if(name === 'analisi' && !lottoId && currentLottoId) renderAnalisi(currentLottoId);
@@ -1954,6 +1953,18 @@ function fmtDateFull(d) {
   return `${p[2]}/${p[1]}/${p[0]}`;
 }
 
+// Pagina Compiti con due linguette: compiti dei responsabili e calendario carichi (Ruben 03/12/2026)
+let _cmpTab = 'compiti';
+function compitiTab(t) {
+  _cmpTab = t;
+  document.getElementById('cmp-tab-compiti').classList.toggle('active', t === 'compiti');
+  document.getElementById('cmp-tab-carichi').classList.toggle('active', t === 'carichi');
+  document.getElementById('compiti-content').style.display = t === 'compiti' ? '' : 'none';
+  document.getElementById('carichi-box').style.display = t === 'carichi' ? '' : 'none';
+  if (t === 'compiti') compitiRender(document.getElementById('compiti-content'));
+  else carichiRender(document.getElementById('carichi-content'), { modifica: true, largo: false });
+}
+
 function carichiCopiaLink(btn) {
   const url = location.origin + '/calendario';
   const fatto = () => { btn.textContent = '✓ Link copiato'; setTimeout(() => btn.textContent = '🔗 Link per il capo', 2500); };
@@ -1975,7 +1986,6 @@ function renderHomeTiles() {
     tiles.push(tile("showPage('compiti')", daConf ? 'dot-red' : l.length ? 'dot-green' : 'dot-gray', '📅', 'Compiti', meta,
       daConf ? `<span class="soc-badge badge-red">${daConf}</span>` : l.length ? `<span class="soc-badge badge-green">${l.length}</span>` : ''));
   }
-  tiles.push(tile("showPage('carichi')", 'dot-green', '🚚', 'Carichi', 'calendario settimana', ''));
   if (typeof Caricamenti !== 'undefined' && Caricamenti.caricati) {
     const l = Caricamenti.lista, nuovi = l.filter(c => !c.visto_ruben_at).length, dc = l.filter(c => c.stato === 'DA_CONTROLLARE').length;
     const meta = !l.length ? 'nessuno in 30 gg' : dc ? `${dc} da controllare` : nuovi ? (nuovi === 1 ? '1 nuovo' : `${nuovi} nuovi`) : 'tutti visti';
@@ -5614,7 +5624,7 @@ async function salvaModificaLotto() {
 
 // Start
 loadAll().then(() => {
-  if(compitiDaHash(location.hash)) { history.replaceState(null, '', location.pathname); showPage('compiti'); }
+  if(compitiDaHash(location.hash)) { history.replaceState(null, '', location.pathname); _cmpTab = 'compiti'; showPage('compiti'); }
   else if(caricamentiDaHash(location.hash)) { history.replaceState(null, '', location.pathname); showPage('caricati'); }
 });
 // tocco su una notifica con la pagina già aperta (es. "Samuele ha confermato")
@@ -5626,7 +5636,7 @@ window.addEventListener('hashchange', () => {
   }
   if(!compitiDaHash(location.hash)) return;
   history.replaceState(null, '', location.pathname);
-  compitiCarica('RUBEN').then(() => { renderHome(); showPage('compiti'); });
+  compitiCarica('RUBEN').then(() => { renderHome(); _cmpTab = 'compiti'; showPage('compiti'); });
 });
 </script>
 <!-- MODALE COSTO ACQUISTO -->
