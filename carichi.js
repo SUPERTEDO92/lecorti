@@ -100,6 +100,8 @@ function _carLunedi(iso) { const d = _carD(iso); d.setDate(d.getDate() - ((d.get
 function _carPiu(iso, n) { const d = _carD(iso); d.setDate(d.getDate() + n); return _carIso(d); }
 function _carE(s) { return typeof escHtml === 'function' ? escHtml(s) : String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function _carNumSett(iso) { const d = _carD(iso); d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7)); const g = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - g) / 864e5 - 3 + ((g.getDay() + 6) % 7)) / 7); }
+// suinetti: partenza scritta a mano (Ruben 03/12/2026: "non sempre sono tutti uguali"), altrimenti l'allevamento scelto
+function _carPartenza(r) { return (r.tipo === 'SUINETTI' && r.partenza) ? r.partenza : _carSocNome(r.soccida_id); }
 function _carSocNome(id) { return (Carichi.soccide.find(s => s.id === id) || {}).nome || ''; }
 
 // el = contenitore, opz.modifica = true in index.html (Ruben inserisce), false in calendario.html (titolare)
@@ -144,7 +146,7 @@ function _carDisegna() {
   const carichi = Carichi.righe.filter(r => r.tipo !== 'VISITA');
   const viaggi = carichi.reduce((s, r) => s + Math.max(1, r.camion || 1), 0);
   const capiTot = carichi.reduce((s, r) => s + (r.capi || 0), 0);
-  const allev = new Set(carichi.map(r => r.soccida_id).filter(Boolean)).size;
+  const allev = new Set(carichi.map(r => _carPartenza(r).toUpperCase()).filter(Boolean)).size;
   const visite = Carichi.righe.length - carichi.length;
 
   let html = `<div class="car-wrap">`;
@@ -186,7 +188,7 @@ function _carDisegna() {
       const cam = Math.max(1, r.camion || 1);
       const etichetta = cam === 1 ? `${_CAR_ORD[n] || (n + 1) + '°'} viaggio` : '';
       n += cam;
-      const soc = _carSocNome(r.soccida_id) || '—';
+      const soc = _carPartenza(r) || '—';
       const meta = [r.capi ? `${r.capi.toLocaleString('it-IT')} capi` : ''].filter(Boolean).join(' · ');
       const suin = r.tipo === 'SUINETTI';
       html += `<div class="car-v ${suin ? 'suinetti' : 'grassi'}${Carichi.modifica ? ' tocca' : ''}"${Carichi.modifica ? ` onclick="carichiApri(${r.id})"` : ''}>
@@ -228,10 +230,15 @@ function carichiApri(id, data) {
       <label class="s${v.tipo === 'SUINETTI' ? ' on' : ''}"><input type="radio" name="car-tipo" value="SUINETTI"${v.tipo === 'SUINETTI' ? ' checked' : ''} onchange="_carTipoUi()">🐷 Suinetti</label>
       <label class="v${v.tipo === 'VISITA' ? ' on' : ''}"><input type="radio" name="car-tipo" value="VISITA"${v.tipo === 'VISITA' ? ' checked' : ''} onchange="_carTipoUi()">🩺 Visita vet.</label>
     </div></div>
-    <div class="car-f"><label>Allevamento</label><select id="car-soc" onchange="_carSocCambiata()"><option value="">— scegli —</option>
+    <div id="car-blocco-suin"${v.tipo === 'SUINETTI' ? '' : ' style="display:none"'}>
+      <div class="car-f"><label>Allevamento di partenza</label><input id="car-part" list="car-all-l" value="${_carE(v.partenza || (v.tipo === 'SUINETTI' ? _carSocNome(v.soccida_id) : ''))}" placeholder="scrivi l'allevamento" autocomplete="off"></div>
+      <div class="car-f"><label>Allevamento di destinazione</label><input id="car-dest" list="car-all-l" value="${_carE(v.tipo === 'SUINETTI' ? (v.macello || '') : '')}" placeholder="scrivi l'allevamento" autocomplete="off"></div>
+      <datalist id="car-all-l">${[...new Set([...attive.map(s => s.nome), 'LUCREZIA', 'PERCALLO', 'MONASTEROLO', 'FAPPANI'])].sort().map(n => `<option value="${_carE(n)}">`).join('')}</datalist>
+    </div>
+    <div class="car-f" id="car-blocco-soc"${v.tipo === 'SUINETTI' ? ' style="display:none"' : ''}><label>Allevamento</label><select id="car-soc" onchange="_carSocCambiata()"><option value="">— scegli —</option>
       ${attive.map(s => `<option value="${s.id}"${s.id === v.soccida_id ? ' selected' : ''}>${_carE(s.nome)}</option>`).join('')}</select></div>
     <div id="car-solo-carico"${v.tipo === 'VISITA' ? ' style="display:none"' : ''}>
-    <div class="car-f"><label>Macello / destinazione</label><input id="car-mac" list="car-mac-l" value="${_carE(v.macello || '')}" placeholder="es. ANNONI" autocomplete="off">
+    <div class="car-f" id="car-blocco-mac"${v.tipo === 'SUINETTI' ? ' style="display:none"' : ''}><label>Macello</label><input id="car-mac" list="car-mac-l" value="${_carE(v.tipo === 'SUINETTI' ? '' : (v.macello || ''))}" placeholder="es. ANNONI" autocomplete="off">
       <datalist id="car-mac-l">${CAR_MACELLI_BASE.map(m => `<option value="${_carE(m)}">`).join('')}</datalist></div>
     <div class="car-f2">
       <div class="car-f"><label>Camion</label><input type="number" id="car-cam" min="1" max="10" inputmode="numeric" value="${v.camion || 1}"></div>
@@ -246,8 +253,15 @@ function carichiApri(id, data) {
 }
 function _carTipoUi() {
   document.querySelectorAll('.car-tipi label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
-  const visita = (document.querySelector('input[name="car-tipo"]:checked') || {}).value === 'VISITA';
-  document.getElementById('car-solo-carico').style.display = visita ? 'none' : '';
+  const t = (document.querySelector('input[name="car-tipo"]:checked') || {}).value;
+  document.getElementById('car-solo-carico').style.display = t === 'VISITA' ? 'none' : '';
+  const suin = t === 'SUINETTI';
+  document.getElementById('car-blocco-suin').style.display = suin ? '' : 'none';
+  document.getElementById('car-blocco-soc').style.display = suin ? 'none' : '';
+  document.getElementById('car-blocco-mac').style.display = suin ? 'none' : '';
+  // passando a suinetti l'allevamento già scelto diventa la partenza
+  const sel = Carichi.soccide.find(x => x.id === +document.getElementById('car-soc').value);
+  if (suin && sel && !document.getElementById('car-part').value.trim()) document.getElementById('car-part').value = sel.nome;
 }
 // allevamento di svezzamento → suinetti, ingrasso → grassi (si può sempre cambiare a mano)
 function _carSocCambiata() {
@@ -263,16 +277,22 @@ function carichiChiudi() { const o = document.getElementById('car-ov'); if (o) o
 async function carichiSalva(id) {
   const g = x => document.getElementById(x).value.trim();
   const tipo = (document.querySelector('input[name="car-tipo"]:checked') || {}).value;
-  const visita = tipo === 'VISITA';
+  const visita = tipo === 'VISITA', suin = tipo === 'SUINETTI';
+  const partenza = suin ? g('car-part').toUpperCase() : null;
+  const socPart = suin ? Carichi.soccide.find(x => x.nome.toUpperCase() === partenza) : null;
   const rec = {
-    data: g('car-data'), ora: g('car-ora') || null, soccida_id: g('car-soc') ? +g('car-soc') : null,
-    macello: visita ? null : g('car-mac').toUpperCase() === 'OPAS ALIMENTARE' ? 'OPAS Alimentare' : (g('car-mac') ? g('car-mac').toUpperCase() : null),
+    data: g('car-data'), ora: g('car-ora') || null,
+    soccida_id: suin ? (socPart ? socPart.id : null) : (g('car-soc') ? +g('car-soc') : null),
+    partenza: suin ? (partenza || null) : null,
+    macello: visita ? null : suin ? (g('car-dest').toUpperCase() || null)
+      : g('car-mac').toUpperCase() === 'OPAS ALIMENTARE' ? 'OPAS Alimentare' : (g('car-mac') ? g('car-mac').toUpperCase() : null),
     tipo: visita ? 'VISITA' : tipo === 'SUINETTI' ? 'SUINETTI' : 'GRASSI',
     camion: visita ? 1 : Math.max(1, +g('car-cam') || 1), capi: !visita && g('car-capi') ? +g('car-capi') : null, note: g('car-note') || null,
     updated_at: new Date().toISOString(),
   };
   if (!rec.data) return showToast('Manca il giorno', false);
-  if (!rec.soccida_id) return showToast("Scegli l'allevamento", false);
+  if (suin && !rec.partenza) return showToast("Scrivi l'allevamento di partenza", false);
+  if (!suin && !rec.soccida_id) return showToast("Scegli l'allevamento", false);
   const b = document.getElementById('car-salva'); b.disabled = true; b.textContent = 'Salvo...';
   try {
     const url = `${SUPABASE_URL}/rest/v1/carichi_calendario${id ? `?id=eq.${id}` : ''}`;
