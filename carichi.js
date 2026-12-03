@@ -1,8 +1,7 @@
 // ── CALENDARIO CARICHI DELLA SETTIMANA (03/12/2026, Ruben) ──
 // Ruben inserisce i viaggi da index.html (pagina "🚚 Carichi"), il titolare li vede in sola lettura
 // da calendario.html: settimana da lunedì a domenica, per ogni giorno i viaggi in ordine
-// (1° viaggio FEROLDA → ANNONI ...). Quando entra la bolla (riga in `uscite` di quell'allevamento
-// in quel giorno) il viaggio prende la spunta "✓ caricato" da solo.
+// (1° viaggio FEROLDA → ANNONI ...). È solo la previsione della settimana: niente spunte dalle bolle
 // Tabella `carichi_calendario` (script sql/carichi_calendario.sql nel repo lecorti-docs-tmp).
 // Serve lecorti-shared.js prima (SUPABASE_URL, SB_H, sb, escHtml, showToast).
 const Carichi = { el: null, modifica: false, lunedi: null, righe: [], uscite: [], soccide: [], macelli: [] };
@@ -115,13 +114,11 @@ async function carichiRender(el, opz = {}) {
   el.innerHTML = '<div class="car-wrap"><div class="loading">Caricamento...</div></div>';
   const dal = Carichi.lunedi, al = _carPiu(dal, 6);
   try {
-    const [righe, uscite, soccide] = await Promise.all([
+    const [righe, soccide] = await Promise.all([
       sb('carichi_calendario', `?data=gte.${dal}&data=lte.${al}&select=*&order=data.asc,ora.asc.nullslast,id.asc`),
-      sb('uscite', `?data_uscita=gte.${dal}&data_uscita=lte.${al}&select=id,soccida_nome,data_uscita,capi,kg_totali,macello,numero_ddt&order=id.asc`),
       Carichi.soccide.length ? Promise.resolve(Carichi.soccide) : sb('soccide', '?select=id,nome,attiva,tipo&order=nome.asc'),
     ]);
     Carichi.righe = Array.isArray(righe) ? righe : [];
-    Carichi.uscite = Array.isArray(uscite) ? uscite : [];
     Carichi.soccide = Array.isArray(soccide) ? soccide : [];
   } catch (e) {
     el.innerHTML = `<div class="car-wrap"><div class="car-err">Non riesco a leggere il calendario. Riprova tra poco.</div></div>`;
@@ -137,22 +134,6 @@ function _carDisegna() {
     ? `${dD.getDate()} – ${dA.getDate()} ${_CAR_MM[dA.getMonth()]} ${dA.getFullYear()}`
     : `${dD.getDate()} ${_CAR_MM[dD.getMonth()]} – ${dA.getDate()} ${_CAR_MM[dA.getMonth()]} ${dA.getFullYear()}`;
   const corrente = dal === _carLunedi(oggi);
-
-  // spunte: per ogni allevamento e giorno, le prime N righe del calendario dove N = bolle entrate
-  const usate = {};
-  const fatto = r => {
-    const nome = _carSocNome(r.soccida_id).toUpperCase();
-    if (!nome) return null;
-    const k = nome + '|' + r.data;
-    const camionUsciti = [...new Set(Carichi.uscite
-      .filter(u => (u.soccida_nome || '').toUpperCase() === nome && u.data_uscita === r.data)
-      .map(u => (u.numero_ddt || ('id' + u.id)).trim().toUpperCase()))];
-    const i = usate[k] || 0;
-    const quante = Math.max(1, r.camion || 1);
-    if (camionUsciti.length <= i) return null;
-    usate[k] = i + quante;
-    return { fatti: Math.min(quante, camionUsciti.length - i), quante };
-  };
 
   const carichi = Carichi.righe.filter(r => r.tipo !== 'VISITA');
   const viaggi = carichi.reduce((s, r) => s + Math.max(1, r.camion || 1), 0);
@@ -199,17 +180,15 @@ function _carDisegna() {
       const cam = Math.max(1, r.camion || 1);
       const etichetta = cam === 1 ? `${_CAR_ORD[n] || (n + 1) + '°'} viaggio` : '';
       n += cam;
-      const f = fatto(r);
       const soc = _carSocNome(r.soccida_id) || '—';
       const meta = [r.capi ? `${r.capi.toLocaleString('it-IT')} capi` : ''].filter(Boolean).join(' · ');
       const suin = r.tipo === 'SUINETTI';
-      html += `<div class="car-v ${suin ? 'suinetti' : 'grassi'}${f ? ' fatto' : ''}${Carichi.modifica ? ' tocca' : ''}"${Carichi.modifica ? ` onclick="carichiApri(${r.id})"` : ''}>
+      html += `<div class="car-v ${suin ? 'suinetti' : 'grassi'}${Carichi.modifica ? ' tocca' : ''}"${Carichi.modifica ? ` onclick="carichiApri(${r.id})"` : ''}>
           <div class="car-v-n"><span class="car-v-tipo">${suin ? 'SUINETTI' : 'GRASSI'}</span>${etichetta}${r.ora ? `<span class="car-v-ora">${String(r.ora).slice(0, 5)}</span>` : ''}</div>
           <div class="car-v-tit">${_carE(soc)}${r.macello ? `<span class="fr">→</span>${_carE(r.macello)}` : ''}</div>
           ${cam > 1 ? `<div class="car-v-cam">🚛 ${cam} camion</div>` : ''}
           ${meta ? `<div class="car-v-meta">${meta}</div>` : ''}
           ${r.note ? `<div class="car-v-note">${_carE(r.note)}</div>` : ''}
-          ${f ? `<div class="car-v-ok${f.fatti < f.quante ? ' parz' : ''}">✓ ${f.fatti < f.quante ? `Caricato ${f.fatti} di ${f.quante}` : 'Caricato'}</div>` : ''}
         </div>`;
     });
     if (Carichi.modifica) html += `<button class="car-add" onclick="carichiApri(null, '${g}')">+ Aggiungi</button>`;
