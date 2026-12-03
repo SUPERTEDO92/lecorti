@@ -48,7 +48,8 @@ const CAR_MACELLI_BASE = ['ANNONI', 'FRATELLI CAPPOLA', 'OPAS Alimentare', 'AGRI
   .car-v.impegno .car-v-n { color:#4E3780; } .car-v.impegno .car-v-tipo { background:#6B4FA0; color:#FFF; }
   .car-v.visita .car-v-n { color:#9A2A1F; } .car-v.visita .car-v-tipo { background:#C0392B; color:#FFF; }
   .car-v.grassi .car-v-tipo { background:#2A7A4B; color:#FFF; } .car-v.suinetti .car-v-tipo { background:#D4A000; color:#FFF; }
-  .car-leg { display:flex; gap:14px; justify-content:center; font-size:12px; color:var(--c-t2); margin:-4px 0 12px; }
+  .car-leg { display:flex; flex-wrap:wrap; gap:6px 14px; justify-content:center; font-size:12px; color:var(--c-t2); margin:0 0 12px; }
+  .car-leg span { white-space:nowrap; }
   .car-leg i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:5px; }
   .car-tipi { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .car-tipi label { flex:1; text-align:center; line-height:1.2; display:flex; align-items:center; justify-content:center; gap:6px; padding:11px 8px; border-radius:8px; border:1.5px solid #D8D4CB; background:#FFF; font-size:14px; font-weight:600; color:#1A1A18; cursor:pointer; margin:0; }
@@ -155,19 +156,13 @@ function _carDisegna() {
   const impegni = Carichi.righe.filter(r => r.tipo === 'IMPEGNO').length;
 
   let html = `<div class="car-wrap">`;
-  if (Carichi.modifica) html += `<div class="car-azioni-top"><button class="car-btn" onclick="carichiApri(null, '${corrente ? (oggi) : dal}')">+ Aggiungi carico</button></div>`;
   html += `<div class="car-testa">
       <button class="car-freccia" onclick="carichiSposta(-7)" aria-label="Settimana prima">‹</button>
       <div class="car-sett"><div class="car-sett-t">${titoloDate}</div>
         <div class="car-sett-s">${quale}${corrente ? '' : ` · <button class="car-oggi-btn" onclick="carichiSposta(0)">torna a questa settimana</button>`}</div></div>
       <button class="car-freccia" onclick="carichiSposta(7)" aria-label="Settimana dopo">›</button>
     </div>
-    <div class="car-riep"><div><b>${viaggi}</b><span>${viaggi === 1 ? 'viaggio' : 'viaggi'}</span></div>
-      <div><b>${allev}</b><span>${allev === 1 ? 'allevamento' : 'allevamenti'}</span></div>
-      ${capiTot ? `<div><b>${capiTot.toLocaleString('it-IT')}</b><span>capi</span></div>` : ''}
-      ${visite ? `<div><b style="color:#C0392B">${visite}</b><span>${visite === 1 ? 'visita vet.' : 'visite vet.'}</span></div>` : ''}
-      ${impegni ? `<div><b style="color:#6B4FA0">${impegni}</b><span>${impegni === 1 ? 'impegno' : 'impegni'}</span></div>` : ''}</div>
-    <div class="car-leg"><span><i style="background:#D4A000"></i>Suinetti</span><span><i style="background:#2A7A4B"></i>Grassi</span><span><i style="background:#C0392B"></i>Visita veterinaria</span><span><i style="background:#6B4FA0"></i>Impegno</span></div>
+    <div class="car-leg"><span><i style="background:#D4A000"></i>Suinetti</span><span><i style="background:#2A7A4B"></i>Grassi</span><span><i style="background:#C0392B"></i>Visita vet.</span><span><i style="background:#6B4FA0"></i>Impegno</span></div>
     <div class="car-giorni${Carichi.largo ? ' largo' : ''}">`;
 
   for (let i = 0; i < 7; i++) {
