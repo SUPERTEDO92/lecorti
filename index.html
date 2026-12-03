@@ -1318,7 +1318,13 @@ let currentLottoId = null;
 document.getElementById('today-date').textContent = new Date().toLocaleDateString('it-IT', {day:'2-digit',month:'2-digit',year:'numeric'});
 
 async function loadAll() {
-  [allSoccide, allLotti, allUscite, allTrasferimenti, allMortalita, allSanitario, allVenditeDirette, allUsciteCategorie, allVenditeDiretteCategorie, allNoteVet, allArchivioDoc] = await Promise.all([
+  // 03/12/2026: tutte le letture partono INSIEME (prima una decina andavano una dopo l'altra:
+  // con poca rete ogni attesa si sommava e la pagina ci metteva molti secondi ad aprirsi).
+  // Le letture secondarie, se falliscono, danno una lista vuota come prima.
+  const lista = v => Array.isArray(v) ? v : [];
+  const facoltativa = p => p.then(lista, () => []);
+  [allSoccide, allLotti, allUscite, allTrasferimenti, allMortalita, allSanitario, allVenditeDirette, allUsciteCategorie, allVenditeDiretteCategorie, allNoteVet, allArchivioDoc,
+   allIngressi, allLettereDop, allPrelievi, allScorteVD, allMangime, allFarmaci, allProposteOrdini, allOrdiniB2B] = await Promise.all([
     sb('soccide', '?order=nome'),
     sb('lotti', '?order=data_ingresso.desc'),
     sb('uscite', '?order=data_uscita.desc'),
@@ -1330,25 +1336,25 @@ async function loadAll() {
     sb('vendite_dirette_categorie', '?order=id'),
     sb('v_note_lotti', '?order=data_nota.desc'), // con le note ereditate dai lotti di provenienza (26/11/2026)
     sb('archivio_documenti', '?order=titolo.asc'),
+    sb('lotti_ingressi', '?order=data_ingresso.asc'),
+    sb('lotti_lettere_dop', '?order=id.asc'),
+    // Prelievi a scaglioni di una vendita in blocco (es. 50 capi a BERTESAGO PIETRO) — 02/11/2026
+    facoltativa(sb('uscite_prelievi', '?order=data_prelievo.asc')),
+    // Scorte da vendere in vendita diretta (es. lotto 01/26 VEZZOLI chiuso e venduto un po' alla volta) — 10/11/2026
+    facoltativa(sb('v_vendite_dirette_scorte', '?attiva=eq.true&order=ordine.asc')),
+    // Consegne mangime (export giornaliero mangimificio, solo righe in KG) — 22/09/2026
+    facoltativa(sb('v_consegne_mangime', '?in_kg=eq.true&order=data_consegna.desc,numero_documento.desc,riga.asc')),
+    // Farmaci e materiali consegnati (fatture fornitori registrate da Scotuzzi, file _corti/_torre di Ilaria) — 02/12/2026
+    facoltativa(sb('v_costi_allevamenti', '?soccida_id=not.is.null&order=data_documento.desc,numero_documento.desc,riga.asc')),
+    // Proposte ordini mangime (consumi stimati da curva tarata) — 02/11/2026
+    facoltativa(sb('v_proposte_ordini_mangime', '')).then(ordinaProposte, () => []),
+    // Ordini fatti sul portale B2B (letti dai PDF delle mail "Nuovo Documento") confrontati con le consegne — 13/11/2026
+    facoltativa(caricaOrdiniB2B()),
+    // Compiti dei responsabili (carichi, trasferimenti) con conferma via notifica — 30/11/2026
+    compitiCarica('RUBEN').catch(() => {}),
+    // Documenti caricati dai responsabili con il bottone "Carica documento" — 02/12/2026
+    caricamentiCarica('RUBEN').catch(() => {}),
   ]);
-  allIngressi = await sb('lotti_ingressi', '?order=data_ingresso.asc');
-  allLettereDop = await sb('lotti_lettere_dop', '?order=id.asc');
-  // Prelievi a scaglioni di una vendita in blocco (es. 50 capi a BERTESAGO PIETRO) — 02/11/2026
-  try { allPrelievi = await sb('uscite_prelievi', '?order=data_prelievo.asc'); if(!Array.isArray(allPrelievi)) allPrelievi = []; } catch(e) { allPrelievi = []; }
-  // Scorte da vendere in vendita diretta (es. lotto 01/26 VEZZOLI chiuso e venduto un po' alla volta) — 10/11/2026
-  try { allScorteVD = await sb('v_vendite_dirette_scorte', '?attiva=eq.true&order=ordine.asc'); if(!Array.isArray(allScorteVD)) allScorteVD = []; } catch(e) { allScorteVD = []; }
-  // Consegne mangime (export giornaliero mangimificio, solo righe in KG) — 22/09/2026
-  try { allMangime = await sb('v_consegne_mangime', '?in_kg=eq.true&order=data_consegna.desc,numero_documento.desc,riga.asc'); if(!Array.isArray(allMangime)) allMangime = []; } catch(e) { allMangime = []; }
-  // Farmaci e materiali consegnati (fatture fornitori registrate da Scotuzzi, file _corti/_torre di Ilaria) — 02/12/2026
-  try { allFarmaci = await sb('v_costi_allevamenti', '?soccida_id=not.is.null&order=data_documento.desc,numero_documento.desc,riga.asc'); if(!Array.isArray(allFarmaci)) allFarmaci = []; } catch(e) { allFarmaci = []; }
-  // Proposte ordini mangime (consumi stimati da curva tarata) — 02/11/2026
-  try { allProposteOrdini = ordinaProposte(await sb('v_proposte_ordini_mangime', '')); } catch(e) { allProposteOrdini = []; }
-  // Ordini fatti sul portale B2B (letti dai PDF delle mail "Nuovo Documento") confrontati con le consegne — 13/11/2026
-  try { allOrdiniB2B = await caricaOrdiniB2B(); } catch(e) { allOrdiniB2B = []; }
-  // Compiti dei responsabili (carichi, trasferimenti) con conferma via notifica — 30/11/2026
-  try { await compitiCarica('RUBEN'); } catch(e) {}
-  // Documenti caricati dai responsabili con il bottone "Carica documento" — 02/12/2026
-  try { await caricamentiCarica('RUBEN'); } catch(e) {}
   renderHome();
   renderStorico();
   renderTrasferimenti();
@@ -6562,6 +6568,22 @@ document.getElementById('modal-mod-lotto')?.addEventListener('click', function(e
   </div>
 </div>
 
+<script>
+// 03/12/2026: copia della pagina sul telefono (sw.js) per aprirla subito anche con poca rete.
+// Quando su Vercel c'è una versione nuova compare un avviso: tocco = ricarica.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', ev => {
+    if (!ev.data || ev.data.tipo !== 'nuova-versione' || document.getElementById('avviso-versione')) return;
+    const d = document.createElement('div');
+    d.id = 'avviso-versione';
+    d.textContent = '🔄 Nuova versione del gestionale — tocca per aggiornare';
+    d.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:#1f3b57;color:#fff;padding:12px 18px;border-radius:10px;font:500 14px "IBM Plex Sans",sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer;max-width:92vw;text-align:center;';
+    d.onclick = () => location.reload();
+    document.body.appendChild(d);
+  });
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+</script>
 </body>
 </html>
 
