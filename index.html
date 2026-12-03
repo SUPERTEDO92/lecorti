@@ -119,7 +119,7 @@
   .badge-red { background: var(--red-bg); color: var(--red); }
   .dot-red { background: var(--red); }
   /* RIGA RAPIDA IN HOME: Compiti · Documenti · Ordini affiancati (Ruben 02/12/2026: "pesano via molto spazio") */
-  .home-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 2px; }
+  .home-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 2px; }
   .home-tile { position: relative; background: #FFF; border: 0.5px solid var(--border); border-radius: var(--radius-lg);
     padding: 10px 6px 9px; text-align: center; cursor: pointer; box-shadow: var(--shadow-sm); min-width: 0; }
   .home-tile:active { background: var(--bg2); }
@@ -717,6 +717,16 @@
   </div>
 </div>
 
+<!-- CALENDARIO CARICHI (Ruben inserisce, il titolare vede da calendario.html, 03/12/2026) -->
+<div class="page" id="page-carichi">
+  <img src="img/bg-home-piglets.jpg" alt="" class="bg-hero">
+  <div style="padding:14px;">
+    <div class="section-sep" style="padding:0;margin-bottom:8px;display:flex;align-items:center;gap:8px;">🚚 Calendario carichi
+      <button onclick="carichiCopiaLink(this)" style="margin-left:auto;border:0.5px solid var(--border);background:#FFF;border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:var(--font);text-transform:none;letter-spacing:0;">🔗 Link per il capo</button></div>
+    <div id="carichi-content"><div class="loading">Caricamento...</div></div>
+  </div>
+</div>
+
 <!-- DOCUMENTI CARICATI DAI RESPONSABILI (bottone Carica documento di Samuele/Claudio, 02/12/2026) -->
 <div class="page" id="page-caricati">
   <img src="img/bg-home-piglets.jpg" alt="" class="bg-hero">
@@ -1268,6 +1278,7 @@
 <script src="lecorti-shared.js"></script>
 <script src="rubrica.js"></script>
 <script src="compiti.js"></script>
+<script src="carichi.js"></script>
 <script src="caricamenti.js"></script>
 <script>
 const MACELLI = ['ANNONI','FRATELLI CAPPOLA','GHINZELLI','MARTELLI','MEC','PINI ITALIA','COSTA','ZANDALAZINI','SASSI','LINGIARDI','BERTESAGO','FESTA','ROVESCALA','__MANUALE__'];
@@ -1510,6 +1521,7 @@ function showPage(name, lottoId, meta) {
   if(name === 'documentale') renderDocumentale();
   if(name === 'ordini') renderOrdini();
   if(name === 'compiti') compitiRender(document.getElementById('compiti-content'));
+  if(name === 'carichi') carichiRender(document.getElementById('carichi-content'), { modifica: true, largo: false });
   if(name === 'caricati') caricamentiRender(document.getElementById('caricati-content'));
   if(name === 'analisi' && lottoId) { currentLottoId = lottoId; renderAnalisi(lottoId); }
   if(name === 'analisi' && !lottoId && currentLottoId) renderAnalisi(currentLottoId);
@@ -1942,6 +1954,13 @@ function fmtDateFull(d) {
   return `${p[2]}/${p[1]}/${p[0]}`;
 }
 
+function carichiCopiaLink(btn) {
+  const url = location.origin + '/calendario';
+  const fatto = () => { btn.textContent = '✓ Link copiato'; setTimeout(() => btn.textContent = '🔗 Link per il capo', 2500); };
+  if (navigator.share) { navigator.share({ title: 'Calendario carichi', url }).catch(() => {}); return; }
+  try { navigator.clipboard.writeText(url).then(fatto, () => prompt('Link per il capo:', url)); } catch (e) { prompt('Link per il capo:', url); }
+}
+
 // Riga unica in cima alla home: Compiti · Documenti caricati · Ordini mangime (Ruben 02/12/2026)
 function renderHomeTiles() {
   const tile = (onclick, dot, ico, nome, meta, badge) => `<div class="home-tile" onclick="${onclick}">
@@ -1956,6 +1975,7 @@ function renderHomeTiles() {
     tiles.push(tile("showPage('compiti')", daConf ? 'dot-red' : l.length ? 'dot-green' : 'dot-gray', '📅', 'Compiti', meta,
       daConf ? `<span class="soc-badge badge-red">${daConf}</span>` : l.length ? `<span class="soc-badge badge-green">${l.length}</span>` : ''));
   }
+  tiles.push(tile("showPage('carichi')", 'dot-green', '🚚', 'Carichi', 'calendario settimana', ''));
   if (typeof Caricamenti !== 'undefined' && Caricamenti.caricati) {
     const l = Caricamenti.lista, nuovi = l.filter(c => !c.visto_ruben_at).length, dc = l.filter(c => c.stato === 'DA_CONTROLLARE').length;
     const meta = !l.length ? 'nessuno in 30 gg' : dc ? `${dc} da controllare` : nuovi ? (nuovi === 1 ? '1 nuovo' : `${nuovi} nuovi`) : 'tutti visti';

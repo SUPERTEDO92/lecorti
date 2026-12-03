@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Corti — Calendario carichi</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carichi">
+<meta name="theme-color" content="#2C4A6E">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; --mono: 'SF Mono', 'Fira Code', monospace;
+          --bg: #F5F3EE; --text: #1A1A18; --text2: #6B6860; --blu: #2C4A6E; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+  .header { background: var(--blu); color: #FFF; padding: 14px 16px; position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; }
+  .header img { height: 34px; background: #FFF; border-radius: 6px; padding: 3px 6px; }
+  .header-title { font-size: 18px; font-weight: 600; }
+  .header-sub { font-size: 12px; color: #C9D6E6; margin-top: 1px; }
+  .header button { margin-left: auto; background: rgba(255,255,255,.14); color: #FFF; border: none; border-radius: 20px; padding: 8px 14px; font-size: 13px; cursor: pointer; font-family: var(--font); }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 16px; }
+  .loading { padding: 30px; text-align: center; color: var(--text2); font-size: 14px; }
+  .agg { font-size: 11px; color: var(--text2); text-align: center; margin-top: 14px; }
+  #pw-gate { position: fixed; inset: 0; z-index: 2000; background: var(--blu); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #pw-gate.hidden { display: none; }
+  .pw-box { width: 100%; max-width: 330px; text-align: center; }
+  .pw-logo { font-family: var(--mono); font-size: 13px; letter-spacing: .16em; color: #C9D6E6; margin-bottom: 6px; text-transform: uppercase; }
+  .pw-title { font-size: 21px; font-weight: 600; color: #FFF; margin-bottom: 22px; }
+  .pw-input { width: 100%; padding: 13px 16px; border-radius: 10px; border: 1px solid #4A6688; background: #233D5C; color: #FFF; font-size: 16px; text-align: center; letter-spacing: .1em; margin-bottom: 12px; font-family: var(--font); }
+  .pw-input:focus { outline: none; border-color: #FFF; }
+  .pw-btn { width: 100%; padding: 12px; border-radius: 10px; border: none; background: #FFF; color: var(--blu); font-size: 15px; font-weight: 600; cursor: pointer; font-family: var(--font); }
+  .pw-err { color: #F3B4B4; font-size: 12px; margin-top: 10px; min-height: 16px; }
+  @media print { .header button, #pw-gate, .agg { display: none !important; } .header { position: static; } body { background: #FFF; } }
+</style>
+</head>
+<body>
+
+<div id="pw-gate">
+  <div class="pw-box">
+    <div class="pw-logo">Le Corti</div>
+    <div class="pw-title">Calendario carichi</div>
+    <input type="password" id="pw-input" class="pw-input" placeholder="Password" autocomplete="current-password">
+    <button class="pw-btn" onclick="pwCheck()">Entra</button>
+    <div class="pw-err" id="pw-err"></div>
+  </div>
+</div>
+
+<div class="header">
+  <div>
+    <div class="header-title">🚚 Calendario carichi</div>
+    <div class="header-sub">Soc. Agr. Le Corti · da lunedì a domenica</div>
+  </div>
+  <button onclick="window.print()">🖨 Stampa</button>
+</div>
+
+<div class="wrap">
+  <div id="cal"><div class="loading">Caricamento...</div></div>
+  <div class="agg" id="agg"></div>
+</div>
+
+<script src="lecorti-shared.js"></script>
+<script src="carichi.js"></script>
+<script>
+// Pagina per il titolare (03/12/2026, Ruben): sola lettura. I carichi li inserisce Ruben da index.html.
+// Stessa password della pagina Direzione, ricordata su questo dispositivo.
+const PW_HASH_TARGET = '0e77daaea7ab6edef5db41e25f91b03b44f82f3a16ad34e80e827fc869eff256';
+async function pwHash(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function pwCheck() {
+  const h = await pwHash(document.getElementById('pw-input').value);
+  if (h === PW_HASH_TARGET) {
+    try { localStorage.setItem('cal_auth', '1'); } catch (e) {}
+    document.getElementById('pw-gate').classList.add('hidden');
+  } else {
+    document.getElementById('pw-err').textContent = 'Password errata.';
+    document.getElementById('pw-input').value = '';
+  }
+}
+document.getElementById('pw-input').addEventListener('keydown', e => { if (e.key === 'Enter') pwCheck(); });
+try { if (localStorage.getItem('cal_auth') === '1' || sessionStorage.getItem('capo_auth') === '1') document.getElementById('pw-gate').classList.add('hidden'); } catch (e) {}
+
+async function aggiorna() {
+  await carichiRender(document.getElementById('cal'), { modifica: false });
+  const d = new Date();
+  document.getElementById('agg').textContent = `Aggiornato alle ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+aggiorna();
+// si aggiorna da solo ogni 5 minuti se la pagina resta aperta
+setInterval(() => { if (!document.getElementById('car-ov')) aggiorna(); }, 5 * 60 * 1000);
+</script>
+</body>
+</html>
