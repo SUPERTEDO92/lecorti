@@ -3,7 +3,7 @@
 // Allevamento/fornitore/macello nuovo → si aggiunge SOLO in questo elenco. tag: 'lecorti' (sito Le Corti), 'cessionario', 'macello', null.
 // Serve lecorti-shared.js prima (rubFiltra, rubCopia, rubTestoCompleto) e nella pagina #rub-cerca + #rub-lista.
 const allevamenti = [
-  { nome: 'VEZZOLI CRISTIAN', indirizzo: 'Via Boscolevato, 13 — 25032 Chiari (BS)', cod_asl: '052BS009', cod_parma: null, tag: null },
+  { nome: 'VEZZOLI CRISTIAN', indirizzo: 'Via Boscolevato, 13 — 25032 Chiari (BS)', cod_asl: '052BS009', cod_parma: 'BS956', tag: null },
   { nome: 'SOC. AGR. SABBIONERA delle Sorelle Vitari s.s.', indirizzo: 'Via Fienile Pozzo, 3 — 25030 Roccafranca (BS)', cod_asl: '162BS008/5', cod_parma: 'BS156', tag: null },
   { nome: 'AZ. AGR. FILIPPINI di Salini Ivonne', indirizzo: "Via Padana Superiore, 54 — 25030 Urago d'Oglio (BS)", cod_asl: '192BS002/4', cod_parma: 'BS304', tag: null },
   { nome: 'SOC. AGRICOLA LE CORTI — Allevamento LA FEROLDA', indirizzo: 'Via Orzinuovi — 25030 Barbariga (BS)', cod_asl: '011BS003', cod_parma: 'BS208', tag: 'lecorti' },
