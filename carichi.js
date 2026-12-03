@@ -1,0 +1,261 @@
+// ── CALENDARIO CARICHI DELLA SETTIMANA (03/12/2026, Ruben) ──
+// Ruben inserisce i viaggi da index.html (pagina "🚚 Carichi"), il titolare li vede in sola lettura
+// da calendario.html: settimana da lunedì a domenica, per ogni giorno i viaggi in ordine
+// (1° viaggio FEROLDA → ANNONI ...). Quando entra la bolla (riga in `uscite` di quell'allevamento
+// in quel giorno) il viaggio prende la spunta "✓ caricato" da solo.
+// Tabella `carichi_calendario` (script sql/carichi_calendario.sql nel repo lecorti-docs-tmp).
+// Serve lecorti-shared.js prima (SUPABASE_URL, SB_H, sb, escHtml, showToast).
+const Carichi = { el: null, modifica: false, lunedi: null, righe: [], uscite: [], soccide: [], macelli: [] };
+const CAR_MACELLI_BASE = ['ANNONI', 'FRATELLI CAPPOLA', 'OPAS Alimentare', 'AGRICOLA TRE VALLI', 'SASSI', 'PINI ITALIA', 'GHINZELLI', 'ROVESCALA', 'SORAL'];
+
+(function carichiCss() {
+  const css = `
+  .car-wrap, .car-ov { --c-blu:#2C4A6E; --c-blu2:#E8EEF5; --c-ok:#2A7A4B; --c-okbg:#EBF5EF; --c-bordo:#D8D4CB; --c-t2:#6B6860; --c-t3:#A0A090; }
+  .car-testa { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .car-freccia { width:40px; height:40px; flex-shrink:0; border-radius:50%; border:0.5px solid var(--c-bordo); background:#FFF; font-size:20px; cursor:pointer; color:#1A1A18; }
+  .car-freccia:active { background:#EDEAE3; }
+  .car-sett { flex:1; text-align:center; min-width:0; }
+  .car-sett-t { font-size:16px; font-weight:600; }
+  .car-sett-s { font-size:12px; color:var(--c-t2); margin-top:2px; }
+  .car-oggi-btn { border:none; background:none; color:var(--c-blu); font-size:12px; font-weight:600; cursor:pointer; padding:2px 6px; text-decoration:underline; }
+  .car-riep { display:flex; gap:6px; margin-bottom:12px; }
+  .car-riep div { flex:1; background:#FFF; border:0.5px solid var(--c-bordo); border-radius:10px; padding:8px 6px; text-align:center; }
+  .car-riep b { display:block; font-size:18px; font-family:'SF Mono','Fira Code',monospace; color:var(--c-blu); }
+  .car-riep span { font-size:11px; color:var(--c-t2); }
+  .car-giorni { display:grid; grid-template-columns:1fr; gap:8px; }
+  @media (min-width: 980px) { .car-giorni.largo { grid-template-columns:repeat(7, minmax(0,1fr)); gap:6px; } .car-giorni.largo .car-g { min-height:220px; } }
+  .car-g { background:#FFF; border:0.5px solid var(--c-bordo); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  .car-g.oggi { border-color:var(--c-blu); box-shadow:0 0 0 1.5px var(--c-blu); }
+  .car-g.passato { opacity:.72; }
+  .car-gh { display:flex; align-items:baseline; gap:8px; padding:9px 12px; background:#F5F3EE; border-bottom:0.5px solid var(--c-bordo); }
+  .car-g.oggi .car-gh { background:var(--c-blu); color:#FFF; }
+  .car-gh-nome { font-size:14px; font-weight:600; text-transform:capitalize; }
+  .car-gh-data { font-size:12px; color:var(--c-t2); }
+  .car-g.oggi .car-gh-data { color:#C9D6E6; }
+  .car-gh-n { margin-left:auto; font-size:11px; font-weight:600; background:var(--c-blu2); color:var(--c-blu); border-radius:20px; padding:2px 8px; }
+  .car-g.oggi .car-gh-n { background:#FFF; }
+  .car-gb { padding:8px; display:flex; flex-direction:column; gap:6px; flex:1; }
+  .car-vuoto { font-size:12px; color:var(--c-t3); padding:6px 4px; }
+  .car-v { border:0.5px solid var(--c-bordo); border-left:4px solid var(--c-blu); border-radius:8px; padding:8px 10px; background:#FFF; }
+  .car-v.fatto { border-left-color:var(--c-ok); background:var(--c-okbg); }
+  .car-v.tocca { cursor:pointer; } .car-v.tocca:active { background:#EDEAE3; }
+  .car-v-n { font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--c-blu); display:flex; gap:6px; align-items:center; }
+  .car-v.fatto .car-v-n { color:var(--c-ok); }
+  .car-v-ora { margin-left:auto; font-family:'SF Mono','Fira Code',monospace; font-size:12px; color:#1A1A18; letter-spacing:0; }
+  .car-v-tit { font-size:14.5px; font-weight:600; margin-top:3px; line-height:1.3; word-break:break-word; }
+  .car-v-tit .fr { color:var(--c-t3); font-weight:400; margin:0 3px; }
+  .car-v-meta { font-size:12px; color:var(--c-t2); margin-top:2px; }
+  .car-v-note { font-size:12px; margin-top:4px; white-space:pre-wrap; color:#1A1A18; }
+  .car-v-ok { font-size:11.5px; color:var(--c-ok); font-weight:600; margin-top:4px; }
+  .car-add { border:1px dashed var(--c-bordo); background:none; border-radius:8px; padding:8px; font-size:12.5px; color:var(--c-blu); font-weight:600; cursor:pointer; font-family:inherit; }
+  .car-add:active { background:#EDEAE3; }
+  .car-azioni-top { display:flex; justify-content:flex-end; gap:8px; margin-bottom:10px; }
+  .car-btn { background:var(--c-blu); color:#FFF; border:none; border-radius:8px; padding:10px 16px; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+  .car-btn.sec { background:#EDEAE3; color:#1A1A18; } .car-btn.rosso { background:#FBEAE8; color:#C0392B; }
+  .car-err { background:#FBEAE8; color:#C0392B; border-radius:10px; padding:12px; font-size:13px; }
+  /* finestra di inserimento */
+  .car-ov { position:fixed; inset:0; background:rgba(26,26,24,.45); z-index:300; display:flex; align-items:flex-end; justify-content:center; }
+  @media (min-width: 640px) { .car-ov { align-items:center; } }
+  .car-mod { background:#F5F3EE; width:100%; max-width:480px; max-height:92vh; overflow-y:auto; border-radius:16px 16px 0 0; padding:16px 16px 22px; }
+  @media (min-width: 640px) { .car-mod { border-radius:16px; } }
+  .car-mod h3 { font-size:17px; margin-bottom:12px; display:flex; align-items:center; }
+  .car-mod h3 button { margin-left:auto; border:none; background:none; font-size:24px; cursor:pointer; color:#6B6860; }
+  .car-f { margin-bottom:10px; }
+  .car-f label { display:block; font-size:12px; color:#6B6860; margin-bottom:4px; }
+  .car-f input, .car-f select, .car-f textarea { width:100%; padding:11px 10px; border:0.5px solid #D8D4CB; border-radius:8px; font-size:16px; font-family:inherit; background:#FFF; color:#1A1A18; }
+  .car-f2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .car-mod-az { display:flex; gap:8px; margin-top:14px; }
+  .car-mod-az .car-btn { flex:1; }
+  @media print {
+    .car-freccia, .car-oggi-btn, .car-azioni-top, .car-add { display:none !important; }
+    .car-giorni.largo { grid-template-columns:repeat(7, minmax(0,1fr)) !important; gap:4px !important; }
+    .car-g { break-inside:avoid; } .car-g.passato { opacity:1; }
+  }
+  `;
+  const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+})();
+
+const _CAR_GG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+const _CAR_MM = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const _CAR_ORD = ['1°', '2°', '3°', '4°', '5°', '6°', '7°', '8°', '9°', '10°'];
+function _carD(iso) { return new Date(iso + 'T12:00:00'); }
+function _carIso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function _carOggi() { return _carIso(new Date()); }
+function _carLunedi(iso) { const d = _carD(iso); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return _carIso(d); }
+function _carPiu(iso, n) { const d = _carD(iso); d.setDate(d.getDate() + n); return _carIso(d); }
+function _carE(s) { return typeof escHtml === 'function' ? escHtml(s) : String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function _carNumSett(iso) { const d = _carD(iso); d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7)); const g = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - g) / 864e5 - 3 + ((g.getDay() + 6) % 7)) / 7); }
+function _carSocNome(id) { return (Carichi.soccide.find(s => s.id === id) || {}).nome || ''; }
+
+// el = contenitore, opz.modifica = true in index.html (Ruben inserisce), false in calendario.html (titolare)
+async function carichiRender(el, opz = {}) {
+  Carichi.el = el; Carichi.modifica = !!opz.modifica; Carichi.largo = opz.largo !== false;
+  if (!Carichi.lunedi) {
+    let start = _carOggi();
+    const m = /[?&#]settimana=(\d{4}-\d{2}-\d{2})/.exec(location.search + location.hash);
+    if (m) start = m[1];
+    Carichi.lunedi = _carLunedi(start);
+  }
+  el.innerHTML = '<div class="car-wrap"><div class="loading">Caricamento...</div></div>';
+  const dal = Carichi.lunedi, al = _carPiu(dal, 6);
+  try {
+    const [righe, uscite, soccide] = await Promise.all([
+      sb('carichi_calendario', `?data=gte.${dal}&data=lte.${al}&select=*&order=data.asc,ora.asc.nullslast,id.asc`),
+      sb('uscite', `?data_uscita=gte.${dal}&data_uscita=lte.${al}&select=id,soccida_nome,data_uscita,capi,kg_totali,macello,numero_ddt&order=id.asc`),
+      Carichi.soccide.length ? Promise.resolve(Carichi.soccide) : sb('soccide', '?select=id,nome,attiva&order=nome.asc'),
+    ]);
+    Carichi.righe = Array.isArray(righe) ? righe : [];
+    Carichi.uscite = Array.isArray(uscite) ? uscite : [];
+    Carichi.soccide = Array.isArray(soccide) ? soccide : [];
+  } catch (e) {
+    el.innerHTML = `<div class="car-wrap"><div class="car-err">Non riesco a leggere il calendario. Riprova tra poco.</div></div>`;
+    return;
+  }
+  _carDisegna();
+}
+
+function _carDisegna() {
+  const dal = Carichi.lunedi, al = _carPiu(dal, 6), oggi = _carOggi();
+  const dD = _carD(dal), dA = _carD(al);
+  const periodo = dD.getMonth() === dA.getMonth()
+    ? `${dD.getDate()} – ${dA.getDate()} ${_CAR_MM[dA.getMonth()]} ${dA.getFullYear()}`
+    : `${dD.getDate()} ${_CAR_MM[dD.getMonth()]} – ${dA.getDate()} ${_CAR_MM[dA.getMonth()]} ${dA.getFullYear()}`;
+  const corrente = dal === _carLunedi(oggi);
+
+  // spunte: per ogni allevamento e giorno, le prime N righe del calendario dove N = bolle entrate
+  const usate = {};
+  const fatto = r => {
+    const nome = _carSocNome(r.soccida_id).toUpperCase();
+    if (!nome) return null;
+    const k = nome + '|' + r.data;
+    const bolle = Carichi.uscite.filter(u => (u.soccida_nome || '').toUpperCase() === nome && u.data_uscita === r.data);
+    const i = usate[k] || 0;
+    const quante = Math.max(1, r.camion || 1);
+    if (bolle.length <= i) return null;
+    usate[k] = i + quante;
+    const mie = bolle.slice(i, i + quante);
+    return { capi: mie.reduce((s, u) => s + (u.capi || 0), 0), ddt: mie.map(u => u.numero_ddt).filter(Boolean) };
+  };
+
+  const viaggi = Carichi.righe.reduce((s, r) => s + Math.max(1, r.camion || 1), 0);
+  const capiTot = Carichi.righe.reduce((s, r) => s + (r.capi || 0), 0);
+  const allev = new Set(Carichi.righe.map(r => r.soccida_id).filter(Boolean)).size;
+
+  let html = `<div class="car-wrap">`;
+  if (Carichi.modifica) html += `<div class="car-azioni-top"><button class="car-btn" onclick="carichiApri(null, '${corrente ? (oggi) : dal}')">+ Aggiungi carico</button></div>`;
+  html += `<div class="car-testa">
+      <button class="car-freccia" onclick="carichiSposta(-7)" aria-label="Settimana prima">‹</button>
+      <div class="car-sett"><div class="car-sett-t">Settimana ${_carNumSett(dal)}</div>
+        <div class="car-sett-s">${periodo}${corrente ? '' : ` · <button class="car-oggi-btn" onclick="carichiSposta(0)">torna a oggi</button>`}</div></div>
+      <button class="car-freccia" onclick="carichiSposta(7)" aria-label="Settimana dopo">›</button>
+    </div>
+    <div class="car-riep"><div><b>${viaggi}</b><span>${viaggi === 1 ? 'viaggio' : 'viaggi'}</span></div>
+      <div><b>${allev}</b><span>${allev === 1 ? 'allevamento' : 'allevamenti'}</span></div>
+      <div><b>${capiTot ? capiTot.toLocaleString('it-IT') : '—'}</b><span>capi</span></div></div>
+    <div class="car-giorni${Carichi.largo ? ' largo' : ''}">`;
+
+  for (let i = 0; i < 7; i++) {
+    const g = _carPiu(dal, i), d = _carD(g);
+    const delGiorno = Carichi.righe.filter(r => r.data === g);
+    const cls = g === oggi ? ' oggi' : g < oggi ? ' passato' : '';
+    const nViaggi = delGiorno.reduce((s, r) => s + Math.max(1, r.camion || 1), 0);
+    html += `<div class="car-g${cls}">
+      <div class="car-gh"><span class="car-gh-nome">${_CAR_GG[d.getDay()]}</span><span class="car-gh-data">${d.getDate()} ${_CAR_MM[d.getMonth()].slice(0, 3)}</span>
+        ${nViaggi ? `<span class="car-gh-n">${nViaggi} ${nViaggi === 1 ? 'viaggio' : 'viaggi'}</span>` : ''}</div>
+      <div class="car-gb">`;
+    if (!delGiorno.length) html += `<div class="car-vuoto">Nessun carico</div>`;
+    let n = 0;
+    delGiorno.forEach(r => {
+      const cam = Math.max(1, r.camion || 1);
+      const etichetta = cam === 1 ? `${_CAR_ORD[n] || (n + 1) + '°'} viaggio` : `${_CAR_ORD[n] || (n + 1) + '°'}–${_CAR_ORD[n + cam - 1] || (n + cam) + '°'} viaggio · ${cam} camion`;
+      n += cam;
+      const f = fatto(r);
+      const soc = _carSocNome(r.soccida_id) || '—';
+      const meta = [r.capi ? `${r.capi.toLocaleString('it-IT')} capi` : ''].filter(Boolean).join(' · ');
+      html += `<div class="car-v${f ? ' fatto' : ''}${Carichi.modifica ? ' tocca' : ''}"${Carichi.modifica ? ` onclick="carichiApri(${r.id})"` : ''}>
+          <div class="car-v-n">${etichetta}${r.ora ? `<span class="car-v-ora">${String(r.ora).slice(0, 5)}</span>` : ''}</div>
+          <div class="car-v-tit">${_carE(soc)}${r.macello ? `<span class="fr">→</span>${_carE(r.macello)}` : ''}</div>
+          ${meta ? `<div class="car-v-meta">${meta}</div>` : ''}
+          ${r.note ? `<div class="car-v-note">${_carE(r.note)}</div>` : ''}
+          ${f ? `<div class="car-v-ok">✓ Caricato${f.capi ? ` · ${f.capi.toLocaleString('it-IT')} capi` : ''}${f.ddt.length ? ` · DDT ${_carE(f.ddt.join(', '))}` : ''}</div>` : ''}
+        </div>`;
+    });
+    if (Carichi.modifica) html += `<button class="car-add" onclick="carichiApri(null, '${g}')">+ Aggiungi</button>`;
+    html += `</div></div>`;
+  }
+  html += `</div></div>`;
+  Carichi.el.innerHTML = html;
+}
+
+function carichiSposta(giorni) {
+  Carichi.lunedi = giorni === 0 ? _carLunedi(_carOggi()) : _carPiu(Carichi.lunedi, giorni);
+  carichiRender(Carichi.el, { modifica: Carichi.modifica, largo: Carichi.largo });
+}
+
+// ── inserimento / modifica (solo index.html) ──
+function carichiApri(id, data) {
+  const r = id ? Carichi.righe.find(x => x.id === id) : null;
+  const v = r || { data: data || _carOggi(), ora: null, soccida_id: null, macello: '', camion: 1, capi: null, note: '' };
+  const attive = Carichi.soccide.filter(s => s.attiva || s.id === v.soccida_id);
+  const ov = document.createElement('div');
+  ov.className = 'car-ov'; ov.id = 'car-ov';
+  ov.onclick = e => { if (e.target === ov) carichiChiudi(); };
+  ov.innerHTML = `<div class="car-mod">
+    <h3>${r ? 'Modifica carico' : 'Nuovo carico'}<button onclick="carichiChiudi()" aria-label="Chiudi">×</button></h3>
+    <div class="car-f2">
+      <div class="car-f"><label>Giorno</label><input type="date" id="car-data" value="${v.data}"></div>
+      <div class="car-f"><label>Ora (facoltativa)</label><input type="time" id="car-ora" value="${v.ora ? String(v.ora).slice(0, 5) : ''}"></div>
+    </div>
+    <div class="car-f"><label>Allevamento</label><select id="car-soc"><option value="">— scegli —</option>
+      ${attive.map(s => `<option value="${s.id}"${s.id === v.soccida_id ? ' selected' : ''}>${_carE(s.nome)}</option>`).join('')}</select></div>
+    <div class="car-f"><label>Macello</label><input id="car-mac" list="car-mac-l" value="${_carE(v.macello || '')}" placeholder="es. ANNONI" autocomplete="off">
+      <datalist id="car-mac-l">${CAR_MACELLI_BASE.map(m => `<option value="${_carE(m)}">`).join('')}</datalist></div>
+    <div class="car-f2">
+      <div class="car-f"><label>Camion</label><input type="number" id="car-cam" min="1" max="10" inputmode="numeric" value="${v.camion || 1}"></div>
+      <div class="car-f"><label>Capi (facoltativo)</label><input type="number" id="car-capi" min="1" inputmode="numeric" value="${v.capi || ''}"></div>
+    </div>
+    <div class="car-f"><label>Note (facoltative)</label><textarea id="car-note" rows="2">${_carE(v.note || '')}</textarea></div>
+    <div class="car-mod-az">
+      ${r ? `<button class="car-btn rosso" onclick="carichiElimina(${r.id})">Elimina</button>` : ''}
+      <button class="car-btn" id="car-salva" onclick="carichiSalva(${r ? r.id : 'null'})">Salva</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+}
+function carichiChiudi() { const o = document.getElementById('car-ov'); if (o) o.remove(); }
+
+async function carichiSalva(id) {
+  const g = x => document.getElementById(x).value.trim();
+  const rec = {
+    data: g('car-data'), ora: g('car-ora') || null, soccida_id: g('car-soc') ? +g('car-soc') : null,
+    macello: g('car-mac').toUpperCase() === 'OPAS ALIMENTARE' ? 'OPAS Alimentare' : (g('car-mac') ? g('car-mac').toUpperCase() : null),
+    camion: Math.max(1, +g('car-cam') || 1), capi: g('car-capi') ? +g('car-capi') : null, note: g('car-note') || null,
+    updated_at: new Date().toISOString(),
+  };
+  if (!rec.data) return showToast('Manca il giorno', false);
+  if (!rec.soccida_id) return showToast("Scegli l'allevamento", false);
+  const b = document.getElementById('car-salva'); b.disabled = true; b.textContent = 'Salvo...';
+  try {
+    const url = `${SUPABASE_URL}/rest/v1/carichi_calendario${id ? `?id=eq.${id}` : ''}`;
+    const r = await fetch(url, { method: id ? 'PATCH' : 'POST', headers: SB_H, body: JSON.stringify(rec) });
+    if (!r.ok) throw new Error(await r.text());
+    const salvate = await r.json();
+    if (!Array.isArray(salvate) || !salvate.length) throw new Error('riga non salvata');
+    carichiChiudi();
+    showToast('Carico salvato', true);
+    Carichi.lunedi = _carLunedi(rec.data);
+    carichiRender(Carichi.el, { modifica: true, largo: Carichi.largo });
+  } catch (e) {
+    b.disabled = false; b.textContent = 'Salva';
+    showToast('Errore nel salvataggio, riprova', false);
+  }
+}
+
+async function carichiElimina(id) {
+  if (!confirm('Eliminare questo carico dal calendario?')) return;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/carichi_calendario?id=eq.${id}`, { method: 'DELETE', headers: SB_H });
+    if (!r.ok) throw new Error(await r.text());
+    carichiChiudi(); showToast('Carico eliminato', true);
+    carichiRender(Carichi.el, { modifica: true, largo: Carichi.largo });
+  } catch (e) { showToast('Errore, riprova', false); }
+}
