@@ -134,6 +134,12 @@ function _carDisegna() {
     ? `${dD.getDate()} – ${dA.getDate()} ${_CAR_MM[dA.getMonth()]} ${dA.getFullYear()}`
     : `${dD.getDate()} ${_CAR_MM[dD.getMonth()]} – ${dA.getDate()} ${_CAR_MM[dA.getMonth()]} ${dA.getFullYear()}`;
   const corrente = dal === _carLunedi(oggi);
+  const titoloDate = dD.getMonth() === dA.getMonth()
+    ? `Da lunedì ${dD.getDate()} a domenica ${dA.getDate()} ${_CAR_MM[dA.getMonth()]}`
+    : `Da lunedì ${dD.getDate()} ${_CAR_MM[dD.getMonth()]} a domenica ${dA.getDate()} ${_CAR_MM[dA.getMonth()]}`;
+  const diff = Math.round((_carD(dal) - _carD(_carLunedi(oggi))) / (7 * 864e5));
+  const quale = diff === 0 ? 'Questa settimana' : diff === 1 ? 'Settimana prossima' : diff === -1 ? 'Settimana scorsa'
+    : diff > 1 ? `Tra ${diff} settimane` : `${-diff} settimane fa`;
 
   const carichi = Carichi.righe.filter(r => r.tipo !== 'VISITA');
   const viaggi = carichi.reduce((s, r) => s + Math.max(1, r.camion || 1), 0);
@@ -145,8 +151,8 @@ function _carDisegna() {
   if (Carichi.modifica) html += `<div class="car-azioni-top"><button class="car-btn" onclick="carichiApri(null, '${corrente ? (oggi) : dal}')">+ Aggiungi carico</button></div>`;
   html += `<div class="car-testa">
       <button class="car-freccia" onclick="carichiSposta(-7)" aria-label="Settimana prima">‹</button>
-      <div class="car-sett"><div class="car-sett-t">Settimana ${_carNumSett(dal)}</div>
-        <div class="car-sett-s">${periodo}${corrente ? '' : ` · <button class="car-oggi-btn" onclick="carichiSposta(0)">torna a oggi</button>`}</div></div>
+      <div class="car-sett"><div class="car-sett-t">${titoloDate}</div>
+        <div class="car-sett-s">${quale}${corrente ? '' : ` · <button class="car-oggi-btn" onclick="carichiSposta(0)">torna a questa settimana</button>`}</div></div>
       <button class="car-freccia" onclick="carichiSposta(7)" aria-label="Settimana dopo">›</button>
     </div>
     <div class="car-riep"><div><b>${viaggi}</b><span>${viaggi === 1 ? 'viaggio' : 'viaggi'}</span></div>
