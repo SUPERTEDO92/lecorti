@@ -178,7 +178,7 @@ function _carDisegna() {
     const nImp = delGiorno.filter(r => r.tipo === 'IMPEGNO').length;
     html += `<div class="car-g${cls}">
       <div class="car-gh"><span class="car-gh-nome">${_CAR_GG[d.getDay()]}</span><span class="car-gh-data">${d.getDate()} ${_CAR_MM[d.getMonth()].slice(0, 3)}</span>
-        ${nViaggi || nVisite || nImp ? `<span class="car-gh-n">${[nViaggi ? `${nViaggi} ${nViaggi === 1 ? 'viaggio' : 'viaggi'}` : '', nVisite ? `${nVisite} ${nVisite === 1 ? 'visita' : 'visite'}` : '', nImp ? `${nImp} ${nImp === 1 ? 'impegno' : 'impegni'}` : ''].filter(Boolean).join(' · ')}</span>` : ''}</div>
+        </div>
       <div class="car-gb">`;
     if (!delGiorno.length) html += `<div class="car-vuoto">Niente in programma</div>`;
     let n = 0;
