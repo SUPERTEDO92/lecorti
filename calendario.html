@@ -30,7 +30,9 @@
   .pw-input:focus { outline: none; border-color: #FFF; }
   .pw-btn { width: 100%; padding: 12px; border-radius: 10px; border: none; background: #FFF; color: var(--blu); font-size: 15px; font-weight: 600; cursor: pointer; font-family: var(--font); }
   .pw-err { color: #F3B4B4; font-size: 12px; margin-top: 10px; min-height: 16px; }
-  @media print { .header button, #pw-gate, .agg { display: none !important; } .header { position: static; } body { background: #FFF; } }
+  .header a.dir-link { margin-left: auto; background: rgba(255,255,255,.14); color: #FFF; border-radius: 20px; padding: 8px 14px; font-size: 13px; text-decoration: none; white-space: nowrap; }
+  .header a.dir-link + button { margin-left: 0; }
+  @media print { .header a.dir-link, .header button, #pw-gate, .agg { display: none !important; } .header { position: static; } body { background: #FFF; } }
 </style>
 </head>
 <body>
@@ -50,6 +52,7 @@
     <div class="header-title">🚚 Calendario carichi</div>
     <div class="header-sub">Soc. Agr. Le Corti · da lunedì a domenica</div>
   </div>
+  <a class="dir-link" href="direzione.html">📊 Direzione</a>
   <button onclick="window.print()">🖨 Stampa</button>
 </div>
 
