@@ -453,16 +453,6 @@
 <body>
 <img src="img/bg-home-piglets.jpg" alt="" style="position:fixed; inset:0; width:100%; height:100%; object-fit:cover; object-position:center center; opacity:.15; z-index:-2; pointer-events:none;">
 
-<div id="pw-gate">
-  <div class="pw-box">
-    <div class="pw-logo">Le Corti</div>
-    <div class="pw-title">Allevamenti e macelli</div>
-    <input type="password" id="pw-input" class="pw-input" placeholder="Password" autocomplete="off">
-    <button class="pw-btn" onclick="pwCheck()">Entra</button>
-    <div class="pw-err" id="pw-err"></div>
-  </div>
-</div>
-
 <div id="wipe"></div>
 
 <div id="skull-fx" aria-hidden="true">
@@ -1779,28 +1769,8 @@ function regAccesso(evento, dettaglio) {
   } catch (e) {}
 }
 
-// ══════════════ Password (stessa della pagina Direzione) ══════════════
-const PW_HASH_TARGET = '0e77daaea7ab6edef5db41e25f91b03b44f82f3a16ad34e80e827fc869eff256';
-async function pwHash(str) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-async function pwCheck() {
-  const h = await pwHash(document.getElementById('pw-input').value);
-  if (h === PW_HASH_TARGET) {
-    try { sessionStorage.setItem('capo_auth', '1'); } catch (e) {}
-    regAccesso('login');
-    document.getElementById('pw-gate').classList.add('hidden');
-  } else {
-    document.getElementById('pw-err').textContent = 'Password errata.';
-    regAccesso('password_errata');
-    document.getElementById('pw-input').value = '';
-  }
-}
-document.getElementById('pw-input').addEventListener('keydown', e => { if (e.key === 'Enter') pwCheck(); });
-let ACC_GIA_DENTRO = false;
-try { if (sessionStorage.getItem('capo_auth') === '1') { document.getElementById('pw-gate').classList.add('hidden'); ACC_GIA_DENTRO = true; } } catch (e) {}
-regAccesso('apertura', ACC_GIA_DENTRO ? 'già entrato in questa sessione' : 'pagina della password');
+// Password tolta il 04/12/2026 (Ruben): la pagina si apre direttamente.
+regAccesso('apertura', 'accesso senza password');
 
 loadAll();
 </script>
