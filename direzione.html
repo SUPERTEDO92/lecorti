@@ -1622,7 +1622,7 @@ function itemsSan(lista, lot, vuoto) {
       const [lab, cls, col] = ESITO[e.esito];
       h += `<div class="tl-item" style="--k:${col}"><div class="tl-dot">${e.esito === 'pos' ? '⚠️' : '🧪'}</div>
         <div class="tl-top"><span class="tl-tit">Referto di laboratorio</span><span class="pill ${cls}">${lab}</span>${lt}<span class="tl-data">${fmtDate(e.data)}</span></div>
-        ${etichettaEreditata(e.r, 'Referto')}<div class="tl-txt">${escHtml(e.r.patologia || '—')}</div>
+        ${etichettaEreditata(e.r, 'Referto')}<div class="tl-txt">${escHtml(e.r.patologia ? sintesiReferto(e.r).testo : '—')}</div>
         <div class="tl-act">${e.r.referto_documento_id ? `<button class="tl-btn" onclick="apriDocumento(${e.r.referto_documento_id})">📄 Referto PDF</button>` : ''}
           ${e.r.note_trattamento ? `<button class="tl-btn" onclick="this.parentNode.nextElementSibling.classList.toggle('on')">🔎 Dettagli</button>` : ''}</div>
         ${e.r.note_trattamento ? `<div class="tl-det">${escHtml(e.r.note_trattamento)}</div>` : ''}</div>`;
