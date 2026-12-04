@@ -37,16 +37,6 @@
 </head>
 <body>
 
-<div id="pw-gate">
-  <div class="pw-box">
-    <div class="pw-logo">Le Corti</div>
-    <div class="pw-title">Calendario carichi</div>
-    <input type="password" id="pw-input" class="pw-input" placeholder="Password" autocomplete="current-password">
-    <button class="pw-btn" onclick="pwCheck()">Entra</button>
-    <div class="pw-err" id="pw-err"></div>
-  </div>
-</div>
-
 <div class="header">
   <div>
     <div class="header-title">🚚 Calendario carichi</div>
@@ -65,24 +55,7 @@
 <script src="carichi.js"></script>
 <script>
 // Pagina per il titolare (03/12/2026, Ruben): sola lettura. I carichi li inserisce Ruben da index.html.
-// Stessa password della pagina Direzione, ricordata su questo dispositivo.
-const PW_HASH_TARGET = '0e77daaea7ab6edef5db41e25f91b03b44f82f3a16ad34e80e827fc869eff256';
-async function pwHash(str) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-async function pwCheck() {
-  const h = await pwHash(document.getElementById('pw-input').value);
-  if (h === PW_HASH_TARGET) {
-    try { localStorage.setItem('cal_auth', '1'); } catch (e) {}
-    document.getElementById('pw-gate').classList.add('hidden');
-  } else {
-    document.getElementById('pw-err').textContent = 'Password errata.';
-    document.getElementById('pw-input').value = '';
-  }
-}
-document.getElementById('pw-input').addEventListener('keydown', e => { if (e.key === 'Enter') pwCheck(); });
-try { if (localStorage.getItem('cal_auth') === '1' || sessionStorage.getItem('capo_auth') === '1') document.getElementById('pw-gate').classList.add('hidden'); } catch (e) {}
+// Senza password dal 04/12/2026 (Ruben).
 
 async function aggiorna() {
   await carichiRender(document.getElementById('cal'), { modifica: false });
