@@ -171,7 +171,10 @@ function _carDisegna() {
 
   for (let i = 0; i < 7; i++) {
     const g = _carPiu(dal, i), d = _carD(g);
-    const delGiorno = Carichi.righe.filter(r => r.data === g);
+    // Stesso colore raggruppato (Ruben 04/12/2026): grassi, suinetti, scarti, visite, impegni; dentro il gruppo resta l'ordine d'ora
+    const _ORD_TIPO = { GRASSI: 0, SUINETTI: 1, SCARTI: 2, VISITA: 3, IMPEGNO: 4 };
+    const delGiorno = Carichi.righe.filter(r => r.data === g)
+      .map((r, k) => ({ r, k })).sort((a, b) => ((_ORD_TIPO[a.r.tipo] ?? 9) - (_ORD_TIPO[b.r.tipo] ?? 9)) || a.k - b.k).map(x => x.r);
     const cls = g === oggi ? ' oggi' : g < oggi ? ' passato' : '';
     const nViaggi = delGiorno.filter(r => !SOLO_NOTA(r.tipo)).reduce((s, r) => s + Math.max(1, r.camion || 1), 0);
     const nVisite = delGiorno.filter(r => r.tipo === 'VISITA').length;
