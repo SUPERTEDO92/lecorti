@@ -660,7 +660,7 @@ function sintesiReferto(r) {
   const finali = nomi.filter(n => !(n === 'Brachyspira spp.' && nomi.some(m => m.startsWith('Brachyspira ') && m !== n))
     && !(n === 'E. coli' && nomi.includes('E. coli emolitico')));
   const lesioni = /polmonit|splenomeg|pleurit|pericardit|lesion|enterit|artrit|peritonit|edema|congestion/i.test(blocchi.join(','));
-  if (finali.length) return { esito: 'pos', testo: finali.slice(0, 2).join(', ') + (finali.length > 2 ? ` e altri ${finali.length - 2}` : '') };
+  if (finali.length) return { esito: 'pos', testo: finali.slice(0, 2).join(', ') + (finali.length === 3 ? ' e un altro' : finali.length > 3 ? ` e altri ${finali.length - 2}` : '') };
   if (/in corso/i.test(t)) return { esito: 'corso', testo: 'esami in corso' };
   if (lesioni) return { esito: 'les', testo: 'lesioni, nessun agente trovato' };
   return { esito: 'neg', testo: 'tutto negativo' };
