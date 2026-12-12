@@ -751,7 +751,7 @@ function render() {
     const gg = giorniDa(lotto.data_ingresso);
     // schede chiuse finché non si tocca il bottone (Ruben 02/12/2026), restano aperte dopo un salvataggio
     const tab = ['mortalita', 'referti', 'note'].includes(tabAttiva[lotto.id]) ? tabAttiva[lotto.id] : null;
-    const refLotto = allSanitario.filter(r => r.lotto_id === lotto.id);
+    const refLotto = allSanitario.filter(r => r.lotto_id === lotto.id).sort((a,b) => (b.data_referto||'').localeCompare(a.data_referto||'') || (b.id||0) - (a.id||0)); // dal più recente ai più vecchi (anche ereditati)
     const vis = t => t === tab ? '' : ' style="display:none;"';
 
     html += `<div class="lotto-header">
