@@ -3338,9 +3338,22 @@ function renderStoricoList() {
 }
 
 // TRASFERIMENTI
+// Trasferimento da più lotti di partenza verso un solo lotto di arrivo (es. PEDRONI 03/26 + 04/26 → VEZZOLI 03/26):
+// le righe TRASFERIMENTO di partenza sono più d'una e la loro somma = la riga ACQUISTO. In lista si mostra solo l'ACQUISTO.
+function trasfParteDiAcquistoUnico(t) {
+  if(t.tipo !== 'TRASFERIMENTO') return false;
+  const stesse = x => x.data_trasferimento === t.data_trasferimento && x.soccida_partenza === t.soccida_partenza && x.soccida_destinazione === t.soccida_destinazione;
+  const acq = allTrasferimenti.filter(x => x.tipo === 'ACQUISTO' && stesse(x));
+  if(acq.some(a => a.capi === t.capi)) return false;
+  const tr = allTrasferimenti.filter(x => x.tipo === 'TRASFERIMENTO' && stesse(x));
+  if(tr.length < 2) return false;
+  const somma = tr.reduce((s,x) => s + (x.capi||0), 0);
+  return acq.some(a => a.capi === somma);
+}
 function stampaTrasferimenti() {
   const lista = [...allTrasferimenti]
     .filter(t => t.data_trasferimento)
+    .filter(t => !trasfParteDiAcquistoUnico(t))
     .filter(t => {
       if(t.tipo !== 'ACQUISTO') return true;
       const speculare = allTrasferimenti.find(x =>
@@ -3485,6 +3498,7 @@ function renderTrasferimenti() {
   // Nascondi ACQUISTO che hanno già un TRASFERIMENTO speculare (trasferimenti interni)
   let lista = [...allTrasferimenti]
     .filter(t => t.data_trasferimento)
+    .filter(t => !trasfParteDiAcquistoUnico(t))
     .filter(t => {
       if(t.tipo !== 'ACQUISTO') return true;
       // Cerca se esiste già una riga TRASFERIMENTO con stessa data/soccide/capi
