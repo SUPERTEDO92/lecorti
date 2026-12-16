@@ -10,32 +10,35 @@ const CAR_MACELLI_BASE = ['ANNONI', 'FRATELLI CAPPOLA', 'OPAS Alimentare', 'AGRI
 (function carichiCss() {
   const css = `
   .car-wrap, .car-ov { --c-blu:#2C4A6E; --c-blu2:#E8EEF5; --c-ok:#2A7A4B; --c-okbg:#EBF5EF; --c-bordo:#D8D4CB; --c-t2:#6B6860; --c-t3:#A0A090; }
-  .car-testa { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
-  .car-freccia { width:40px; height:40px; flex-shrink:0; border-radius:50%; border:0.5px solid var(--c-bordo); background:#FFF; font-size:20px; cursor:pointer; color:#1A1A18; }
+  .car-testa { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+  .car-freccia { width:34px; height:34px; flex-shrink:0; border-radius:50%; border:0.5px solid var(--c-bordo); background:#FFF; font-size:20px; cursor:pointer; color:#1A1A18; }
   .car-freccia:active { background:#EDEAE3; }
   .car-sett { flex:1; text-align:center; min-width:0; }
-  .car-sett-t { font-size:16px; font-weight:600; }
-  .car-sett-s { font-size:12px; color:var(--c-t2); margin-top:2px; }
+  .car-sett-t { font-size:15px; font-weight:600; white-space:nowrap; }
+  .car-sett-s { font-size:11px; color:var(--c-t2); margin-top:0; }
   .car-oggi-btn { border:none; background:none; color:var(--c-blu); font-size:12px; font-weight:600; cursor:pointer; padding:2px 6px; text-decoration:underline; }
   .car-riep { display:flex; gap:6px; margin-bottom:12px; }
   .car-riep div { flex:1; background:#FFF; border:0.5px solid var(--c-bordo); border-radius:10px; padding:8px 6px; text-align:center; }
   .car-riep b { display:block; font-size:18px; font-family:'SF Mono','Fira Code',monospace; color:var(--c-blu); }
   .car-riep span { font-size:11px; color:var(--c-t2); }
-  .car-giorni { display:grid; grid-template-columns:1fr; gap:8px; }
+  .car-giorni { display:grid; grid-template-columns:1fr; gap:5px; }
   @media (min-width: 980px) { .car-giorni.largo { grid-template-columns:repeat(7, minmax(0,1fr)); gap:6px; } .car-giorni.largo .car-g { min-height:220px; } }
-  .car-g { background:#FFF; border:0.5px solid var(--c-bordo); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  .car-g { background:#FFF; border:0.5px solid var(--c-bordo); border-radius:10px; overflow:hidden; display:flex; flex-direction:column; }
   .car-g.oggi { border-color:var(--c-blu); box-shadow:0 0 0 1.5px var(--c-blu); }
   .car-g.passato { opacity:.72; }
-  .car-gh { display:flex; align-items:baseline; gap:8px; padding:9px 12px; background:#F5F3EE; border-bottom:0.5px solid var(--c-bordo); }
+  .car-gh { display:flex; align-items:center; gap:8px; padding:4px 6px 4px 10px; min-height:32px; background:#F5F3EE; border-bottom:0.5px solid var(--c-bordo); }
   .car-g.oggi .car-gh { background:var(--c-blu); color:#FFF; }
-  .car-gh-nome { font-size:14px; font-weight:600; text-transform:capitalize; }
+  .car-gh-nome { font-size:13.5px; font-weight:600; text-transform:capitalize; }
   .car-gh-data { font-size:12px; color:var(--c-t2); }
   .car-g.oggi .car-gh-data { color:#C9D6E6; }
   .car-gh-n { margin-left:auto; font-size:11px; font-weight:600; background:var(--c-blu2); color:var(--c-blu); border-radius:20px; padding:2px 8px; }
   .car-g.oggi .car-gh-n { background:#FFF; }
-  .car-gb { padding:8px; display:flex; flex-direction:column; gap:6px; flex:1; }
-  .car-vuoto { font-size:12px; color:var(--c-t3); padding:6px 4px; }
-  .car-v { border:0.5px solid var(--c-bordo); border-left:5px solid var(--c-blu); border-radius:8px; padding:8px 10px; background:#FFF; }
+  .car-gb { padding:5px; display:flex; flex-direction:column; gap:4px; flex:1; }
+  .car-gb:empty { display:none; }
+  .car-gh-add { margin-left:auto; border:1px dashed var(--c-bordo); background:#FFF; color:var(--c-blu); border-radius:14px; padding:2px 10px; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit; line-height:20px; }
+  .car-g.oggi .car-gh-add { border-color:#FFF; }
+  .car-vuoto { font-size:12px; color:var(--c-t3); padding:2px 4px; }
+  .car-v { border:0.5px solid var(--c-bordo); border-left:5px solid var(--c-blu); border-radius:8px; padding:5px 9px; background:#FFF; }
   .car-v.grassi { background:#E3F2E8; border-color:#A9D3B8; border-left-color:#2A7A4B; }
   .car-v.suinetti { background:#FFF3C4; border-color:#EBCF6A; border-left-color:#D4A000; }
   .car-v.fatto { opacity:.85; }
@@ -50,9 +53,9 @@ const CAR_MACELLI_BASE = ['ANNONI', 'FRATELLI CAPPOLA', 'OPAS Alimentare', 'AGRI
   .car-v.impegno .car-v-n { color:#4E3780; } .car-v.impegno .car-v-tipo { background:#6B4FA0; color:#FFF; }
   .car-v.visita .car-v-n { color:#9A2A1F; } .car-v.visita .car-v-tipo { background:#C0392B; color:#FFF; }
   .car-v.grassi .car-v-tipo { background:#2A7A4B; color:#FFF; } .car-v.suinetti .car-v-tipo { background:#D4A000; color:#FFF; }
-  .car-leg { display:flex; flex-wrap:wrap; gap:6px 14px; justify-content:center; font-size:12px; color:var(--c-t2); margin:0 0 12px; }
+  .car-leg { display:flex; flex-wrap:wrap; gap:2px 10px; justify-content:center; font-size:11px; color:var(--c-t2); margin:0 0 6px; }
   .car-leg span { white-space:nowrap; }
-  .car-leg i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:5px; }
+  .car-leg i { display:inline-block; width:9px; height:9px; border-radius:2px; vertical-align:-1px; margin-right:4px; }
   .car-tipi { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .car-tipi label { flex:1; text-align:center; line-height:1.2; display:flex; align-items:center; justify-content:center; gap:6px; padding:11px 8px; border-radius:8px; border:1.5px solid #D8D4CB; background:#FFF; font-size:14px; font-weight:600; color:#1A1A18; cursor:pointer; margin:0; }
   .car-tipi input { display:none; }
@@ -63,11 +66,12 @@ const CAR_MACELLI_BASE = ['ANNONI', 'FRATELLI CAPPOLA', 'OPAS Alimentare', 'AGRI
   .car-tipi label.v.on { background:#FBE3E0; border-color:#C0392B; color:#9A2A1F; }
   .car-tipi label.s.on { background:#FFF3C4; border-color:#D4A000; color:#8A6500; }
   .car-v-ora { margin-left:auto; font-family:'SF Mono','Fira Code',monospace; font-size:12px; color:#1A1A18; letter-spacing:0; }
-  .car-v-tit { font-size:14.5px; font-weight:600; margin-top:3px; line-height:1.3; word-break:break-word; }
+  .car-v-tit { font-size:14px; font-weight:600; margin-top:1px; line-height:1.3; word-break:break-word; }
   .car-v-tit .fr { color:var(--c-t3); font-weight:400; margin:0 3px; }
-  .car-v-meta { font-size:12px; color:var(--c-t2); margin-top:2px; }
-  .car-v-note { font-size:12px; margin-top:4px; white-space:pre-wrap; color:#1A1A18; }
-  .car-v-cam { font-size:17px; font-weight:800; margin-top:4px; letter-spacing:.01em; }
+  .car-v-meta { font-size:12px; color:var(--c-t2); margin-top:1px; }
+  .car-v-note { font-size:12px; margin-top:2px; white-space:pre-wrap; color:#1A1A18; }
+  .car-v-cam { font-size:15px; font-weight:800; margin-top:1px; letter-spacing:.01em; }
+  .car-v-cam .capi { font-size:12px; font-weight:400; color:var(--c-t2); margin-left:6px; }
   .car-v-ok.parz { background:#9A6010; }
   .car-v-ok { display:inline-block; font-size:11.5px; color:#FFF; background:var(--c-ok); border-radius:20px; padding:2px 8px; font-weight:600; margin-top:5px; }
   .car-add { border:1px dashed var(--c-bordo); background:none; border-radius:8px; padding:8px; font-size:12.5px; color:var(--c-blu); font-weight:600; cursor:pointer; font-family:inherit; }
@@ -178,8 +182,8 @@ function _carDisegna() {
     : `${dD.getDate()} ${_CAR_MM[dD.getMonth()]} – ${dA.getDate()} ${_CAR_MM[dA.getMonth()]} ${dA.getFullYear()}`;
   const corrente = dal === _carLunedi(oggi);
   const titoloDate = dD.getMonth() === dA.getMonth()
-    ? `Da lunedì ${dD.getDate()} a domenica ${dA.getDate()} ${_CAR_MM[dA.getMonth()]}`
-    : `Da lunedì ${dD.getDate()} ${_CAR_MM[dD.getMonth()]} a domenica ${dA.getDate()} ${_CAR_MM[dA.getMonth()]}`;
+    ? `Dal ${dD.getDate()} al ${dA.getDate()} ${_CAR_MM[dA.getMonth()]}`
+    : `Dal ${dD.getDate()} ${_CAR_MM[dD.getMonth()].slice(0, 3)} al ${dA.getDate()} ${_CAR_MM[dA.getMonth()].slice(0, 3)}`;
   const diff = Math.round((_carD(dal) - _carD(_carLunedi(oggi))) / (7 * 864e5));
   const quale = diff === 0 ? 'Questa settimana' : diff === 1 ? 'Settimana prossima' : diff === -1 ? 'Settimana scorsa'
     : diff > 1 ? `Tra ${diff} settimane` : `${-diff} settimane fa`;
@@ -215,9 +219,9 @@ function _carDisegna() {
     const nImp = delGiorno.filter(r => r.tipo === 'IMPEGNO').length;
     html += `<div class="car-g${cls}">
       <div class="car-gh"><span class="car-gh-nome">${_CAR_GG[d.getDay()]}</span><span class="car-gh-data">${d.getDate()} ${_CAR_MM[d.getMonth()].slice(0, 3)}</span>
-        </div>
+        ${Carichi.modifica ? `<button class="car-gh-add" onclick="carichiApri(null, '${g}')">+ Aggiungi</button>` : ''}</div>
       <div class="car-gb">`;
-    if (!delGiorno.length) html += `<div class="car-vuoto">Niente in programma</div>`;
+    if (!delGiorno.length && !Carichi.modifica) html += `<div class="car-vuoto">Niente in programma</div>`;
     let n = 0;
     delGiorno.forEach(r => {
       if (SOLO_NOTA(r.tipo)) {
@@ -238,12 +242,10 @@ function _carDisegna() {
       html += `<div class="car-v ${suin ? 'suinetti' : scarti ? 'scarti' : 'grassi'}${Carichi.modifica ? ' tocca' : ''}"${Carichi.modifica ? ` onclick="carichiApri(${r.id})"` : ''}>
           <div class="car-v-n"><span class="car-v-tipo">${suin ? 'SUINETTI' : scarti ? 'SCARTI' : 'GRASSI'}</span>${etichetta}${r.ora ? `<span class="car-v-ora">${String(r.ora).slice(0, 5)}</span>` : ''}</div>
           <div class="car-v-tit">${_carE(soc)}${r.macello ? `<span class="fr">→</span>${_carE(r.macello)}` : ''}</div>
-          ${cam > 1 ? `<div class="car-v-cam">🚛 ${cam} camion</div>` : ''}
-          ${meta ? `<div class="car-v-meta">${meta}</div>` : ''}
+          ${cam > 1 ? `<div class="car-v-cam">🚛 ${cam} camion${meta ? `<span class="capi">${meta}</span>` : ''}</div>` : meta ? `<div class="car-v-meta">${meta}</div>` : ''}
           ${r.note ? `<div class="car-v-note">${_carE(r.note)}</div>` : ''}
         </div>`;
     });
-    if (Carichi.modifica) html += `<button class="car-add" onclick="carichiApri(null, '${g}')">+ Aggiungi</button>`;
     html += `</div></div>`;
   }
   html += `</div></div>`;
