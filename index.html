@@ -5659,6 +5659,22 @@ function _apriCalendarioDomani() {
   if (typeof Carichi !== 'undefined') { const d = new Date(); d.setDate(d.getDate() + 1); Carichi.lunedi = _carLunedi(d.toLocaleDateString('sv-SE')); }
   showPage('calendario');
 }
+// Ritorno sull'app già aperta (icona sulla schermata Home, Ruben 16/12/2026): niente pagina nuova,
+// se è passato un po' di tempo i dati si rileggono da soli restando sulla pagina dov'eri.
+let _nascostaDa = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { _nascostaDa = Date.now(); return; }
+  if (!_nascostaDa || Date.now() - _nascostaDa < 2 * 60 * 1000) return;
+  // non toccare niente se si stava inserendo qualcosa (modali, tendine, pagina Inserisci, campo in scrittura)
+  if (currentPage === 'inserimento' || document.getElementById('car-ov') || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')
+      || [...document.querySelectorAll('.modal-overlay')].some(m => getComputedStyle(m).display !== 'none')) return;
+  _nascostaDa = 0;
+  loadAll().then(() => {
+    if (currentPage === 'detail' && currentLottoId) renderDetail(currentLottoId);
+    else if (currentPage === 'calendario') carichiRender(document.getElementById('carichi-content'), { modifica: true, largo: false });
+    else if (currentPage === 'compiti') compitiTab('compiti');
+  }).catch(() => {});
+});
 // tocco su una notifica con la pagina già aperta (es. "Samuele ha confermato")
 window.addEventListener('hashchange', () => {
   if(location.hash === '#calendario') { history.replaceState(null, '', location.pathname); _apriCalendarioDomani(); return; }
