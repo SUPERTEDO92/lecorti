@@ -712,18 +712,19 @@
   </div>
 </div>
 
-<!-- ORDINI MANGIME (proposte da consumi stimati, 02/11/2026) -->
+<!-- COMPITI DEI RESPONSABILI (30/11/2026) -->
 <div class="page" id="page-compiti">
   <img src="img/bg-home-piglets.jpg" alt="" class="bg-hero">
   <div style="padding:14px;">
-    <div class="cmp-tabs">
-      <button class="cmp-tab active" id="cmp-tab-compiti" onclick="compitiTab('compiti')">📅 Compiti</button>
-      <button class="cmp-tab" id="cmp-tab-carichi" onclick="compitiTab('carichi')">🚚 Calendario carichi</button>
-    </div>
     <div id="compiti-content"><div class="loading">Caricamento...</div></div>
-    <div id="carichi-box" style="display:none;">
-      <div id="carichi-content"></div>
-    </div>
+  </div>
+</div>
+
+<!-- CALENDARIO CARICHI: pagina a sé, aperta dal riquadro in home (Ruben 16/12/2026: "deve essere di immediato utilizzo") -->
+<div class="page" id="page-calendario">
+  <img src="img/bg-home-piglets.jpg" alt="" class="bg-hero">
+  <div style="padding:14px;">
+    <div id="carichi-content"></div>
   </div>
 </div>
 
@@ -1325,7 +1326,7 @@ async function loadAll() {
   const lista = v => Array.isArray(v) ? v : [];
   const facoltativa = p => p.then(lista, () => []);
   [allSoccide, allLotti, allUscite, allTrasferimenti, allMortalita, allSanitario, allVenditeDirette, allUsciteCategorie, allVenditeDiretteCategorie, allNoteVet, allArchivioDoc,
-   allIngressi, allLettereDop, allPrelievi, allScorteVD, allMangime, allFarmaci, allProposteOrdini, allOrdiniB2B] = await Promise.all([
+   allIngressi, allLettereDop, allPrelievi, allScorteVD, allMangime, allFarmaci, allCarichiProssimi] = await Promise.all([
     sb('soccide', '?order=nome'),
     sb('lotti', '?order=data_ingresso.desc'),
     sb('uscite', '?order=data_uscita.desc'),
@@ -1347,10 +1348,9 @@ async function loadAll() {
     facoltativa(sb('v_consegne_mangime', '?in_kg=eq.true&order=data_consegna.desc,numero_documento.desc,riga.asc')),
     // Farmaci e materiali consegnati (fatture fornitori registrate da Scotuzzi, file _corti/_torre di Ilaria) — 02/12/2026
     facoltativa(sb('v_costi_allevamenti', '?soccida_id=not.is.null&order=data_documento.desc,numero_documento.desc,riga.asc')),
-    // Proposte ordini mangime (consumi stimati da curva tarata) — 02/11/2026
-    facoltativa(sb('v_proposte_ordini_mangime', '')).then(ordinaProposte, () => []),
-    // Ordini fatti sul portale B2B (letti dai PDF delle mail "Nuovo Documento") confrontati con le consegne — 13/11/2026
-    facoltativa(caricaOrdiniB2B()),
+    // Ordini mangime tolti dall'apertura (Ruben 16/12/2026: in background, da rivedere). La pagina li legge da sola se aperta.
+    // Calendario carichi da oggi a +7 gg per il riquadro in home — 16/12/2026
+    facoltativa(sb('carichi_calendario', `?data=gte.${new Date().toLocaleDateString('sv-SE')}&data=lte.${(d => (d.setDate(d.getDate() + 7), d.toLocaleDateString('sv-SE')))(new Date())}&select=data,tipo,camion&order=data.asc`)),
     // Compiti dei responsabili (carichi, trasferimenti) con conferma via notifica — 30/11/2026
     compitiCarica('RUBEN').catch(() => {}),
     // Documenti caricati dai responsabili con il bottone "Carica documento" — 02/12/2026
@@ -1526,7 +1526,8 @@ function showPage(name, lottoId, meta) {
   if(name === 'girolucrezia') { _glSlot = null; renderGiroLucrezia(); }
   if(name === 'documentale') renderDocumentale();
   if(name === 'ordini') renderOrdini();
-  if(name === 'compiti') { compitiTab(_cmpTab); }
+  if(name === 'compiti') { compitiTab('compiti'); }
+  if(name === 'calendario') carichiRender(document.getElementById('carichi-content'), { modifica: true, largo: false });
   if(name === 'caricati') caricamentiRender(document.getElementById('caricati-content'));
   if(name === 'analisi' && lottoId) { currentLottoId = lottoId; renderAnalisi(lottoId); }
   if(name === 'analisi' && !lottoId && currentLottoId) renderAnalisi(currentLottoId);
@@ -1959,17 +1960,16 @@ function fmtDateFull(d) {
   return `${p[2]}/${p[1]}/${p[0]}`;
 }
 
-// Pagina Compiti con due linguette: compiti dei responsabili e calendario carichi (Ruben 03/12/2026)
+// Compiti e calendario carichi su due pagine separate, il calendario si apre dal riquadro in home (Ruben 16/12/2026)
 let _cmpTab = 'compiti';
 function compitiTab(t) {
-  _cmpTab = t;
-  document.getElementById('cmp-tab-compiti').classList.toggle('active', t === 'compiti');
-  document.getElementById('cmp-tab-carichi').classList.toggle('active', t === 'carichi');
-  document.getElementById('compiti-content').style.display = t === 'compiti' ? '' : 'none';
-  document.getElementById('carichi-box').style.display = t === 'carichi' ? '' : 'none';
-  if (t === 'compiti') compitiRender(document.getElementById('compiti-content'));
-  else carichiRender(document.getElementById('carichi-content'), { modifica: true, largo: false });
+  if (t === 'carichi') { showPage('calendario'); return; }
+  compitiRender(document.getElementById('compiti-content'));
 }
+
+// Viaggi del calendario carichi (oggi … +7 gg) per il riquadro in home
+let allCarichiProssimi = [];
+function _carViaggi(l) { return l.reduce((n, r) => n + (r.tipo === 'GRASSI' || r.tipo === 'SUINETTI' ? (r.camion || 1) : r.tipo === 'SCARTI' ? 1 : 0), 0); }
 
 function carichiCopiaLink(btn) {
   const url = location.origin + '/calendario';
@@ -1978,13 +1978,27 @@ function carichiCopiaLink(btn) {
   try { navigator.clipboard.writeText(url).then(fatto, () => prompt('Link per il capo:', url)); } catch (e) { prompt('Link per il capo:', url); }
 }
 
-// Riga unica in cima alla home: Compiti · Documenti caricati · Ordini mangime (Ruben 02/12/2026)
+// Riga unica in cima alla home: Calendario carichi · Compiti · Documenti caricati (Ruben 16/12/2026, prima c'era Ordini mangime)
 function renderHomeTiles() {
   const tile = (onclick, dot, ico, nome, meta, badge) => `<div class="home-tile" onclick="${onclick}">
       <div class="dot ${dot}"></div>${badge || ''}
       <div class="ht-ico">${ico}</div><div class="ht-nome">${nome}</div><div class="ht-meta">${meta}</div>
     </div>`;
   const tiles = [];
+  // Calendario carichi al posto del riquadro Ordini mangime (Ruben 16/12/2026: gli ordini restano in background, da rivedere)
+  {
+    const oggiIso = new Date().toLocaleDateString('sv-SE');
+    const dom = new Date(); dom.setDate(dom.getDate() + 1); const domIso = dom.toLocaleDateString('sv-SE');
+    const lOggi = allCarichiProssimi.filter(r => r.data === oggiIso), lDom = allCarichiProssimi.filter(r => r.data === domIso);
+    const conta = l => { const v = _carViaggi(l), a = l.length - l.filter(r => r.tipo === 'GRASSI' || r.tipo === 'SUINETTI' || r.tipo === 'SCARTI').length;
+      return [v ? (v === 1 ? '1 viaggio' : `${v} viaggi`) : '', a ? (a === 1 ? '1 impegno' : `${a} impegni`) : ''].filter(Boolean).join(', '); };
+    const pross = allCarichiProssimi.find(r => r.data > domIso);
+    const meta = lOggi.length ? `oggi ${conta(lOggi)}` + (lDom.length ? ` · domani ${conta(lDom)}` : '')
+      : lDom.length ? `domani ${conta(lDom)}` : pross ? `prossimo ${new Date(pross.data + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' })}` : 'niente in settimana';
+    const nDom = _carViaggi(lDom);
+    tiles.push(tile("showPage('calendario')", lOggi.length || lDom.length ? 'dot-green' : 'dot-gray', '🚚', 'Calendario carichi', meta,
+      nDom ? `<span class="soc-badge badge-green">${nDom}</span>` : ''));
+  }
   if (typeof Compiti !== 'undefined' && Compiti.caricati) {
     const l = Compiti.lista, daConf = l.filter(c => c.stato === 'DA_CONFERMARE').length;
     const pross = l.find(c => c.data >= _cmpOggi());
@@ -1997,14 +2011,6 @@ function renderHomeTiles() {
     const meta = !l.length ? 'nessuno in 30 gg' : dc ? `${dc} da controllare` : nuovi ? (nuovi === 1 ? '1 nuovo' : `${nuovi} nuovi`) : 'tutti visti';
     tiles.push(tile("showPage('caricati')", dc ? 'dot-red' : nuovi ? 'dot-amber' : l.length ? 'dot-green' : 'dot-gray', '📥', 'Documenti', meta,
       nuovi ? `<span class="soc-badge badge-amber">${nuovi}</span>` : ''));
-  }
-  if (allProposteOrdini.length) {
-    const oggi = allProposteOrdini.filter(p => p.stato === 'ORDINA OGGI').length;
-    const domani = allProposteOrdini.filter(p => p.stato === 'ORDINA DOMANI').length;
-    const ritardi = allOrdiniB2B.filter(r => /RITARDO/.test(r.stato)).length;
-    const meta = [oggi ? `${oggi} da ordinare oggi` : domani ? `${domani} domani` : '', ritardi ? `${ritardi} in ritardo` : ''].filter(Boolean).join(' · ') || 'niente da ordinare';
-    tiles.push(tile("showPage('ordini')", oggi || ritardi ? 'dot-red' : domani ? 'dot-amber' : 'dot-green', '🛒', 'Ordini', meta,
-      oggi ? `<span class="soc-badge badge-red">${oggi}</span>` : domani ? `<span class="soc-badge badge-amber">${domani}</span>` : ''));
   }
   return tiles.length ? `<div class="section-sep">Lavori</div><div class="home-tiles">${tiles.join('')}</div>` : '';
 }
@@ -5646,9 +5652,16 @@ async function salvaModificaLotto() {
 loadAll().then(() => {
   if(compitiDaHash(location.hash)) { history.replaceState(null, '', location.pathname); _cmpTab = 'compiti'; showPage('compiti'); }
   else if(caricamentiDaHash(location.hash)) { history.replaceState(null, '', location.pathname); showPage('caricati'); }
+  else if(location.hash === '#calendario') { history.replaceState(null, '', location.pathname); _apriCalendarioDomani(); }
 });
+// notifica di mezzogiorno "🚚 Domani …": apre il calendario sulla settimana di domani (16/12/2026)
+function _apriCalendarioDomani() {
+  if (typeof Carichi !== 'undefined') { const d = new Date(); d.setDate(d.getDate() + 1); Carichi.lunedi = _carLunedi(d.toLocaleDateString('sv-SE')); }
+  showPage('calendario');
+}
 // tocco su una notifica con la pagina già aperta (es. "Samuele ha confermato")
 window.addEventListener('hashchange', () => {
+  if(location.hash === '#calendario') { history.replaceState(null, '', location.pathname); _apriCalendarioDomani(); return; }
   if(caricamentiDaHash(location.hash)) {   // notifica "Documento caricato da …" con la pagina già aperta
     history.replaceState(null, '', location.pathname);
     caricamentiCarica('RUBEN').then(() => { renderHome(); showPage('caricati'); });
