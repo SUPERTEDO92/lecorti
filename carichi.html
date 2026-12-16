@@ -80,6 +80,15 @@ setInterval(() => { if (!document.hidden) aggiorna(); }, 5 * 60 * 1000);
 // notifica di mezzogiorno "🚚 Domani …" con l'app già aperta: va sulla settimana di domani
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', ev => {
+    if (ev.data && ev.data.tipo === 'nuova-versione' && !document.getElementById('avviso-versione')) {
+      const d = document.createElement('div');
+      d.id = 'avviso-versione';
+      d.textContent = '🔄 Nuova versione del calendario — tocca per aggiornare';
+      d.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:#1f3b57;color:#fff;padding:12px 18px;border-radius:10px;font:500 14px sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer;max-width:92vw;text-align:center;';
+      d.onclick = () => location.reload();
+      document.body.appendChild(d);
+      return;
+    }
     if (!ev.data || ev.data.tipo !== 'apri') return;
     vaiAllaSettimana((/settimana=(\d{4}-\d{2}-\d{2})/.exec(ev.data.url || '') || [])[1]);
     aggiorna();

@@ -75,6 +75,7 @@ const CAR_MACELLI_BASE = ['ANNONI', 'FRATELLI CAPPOLA', 'OPAS Alimentare', 'AGRI
   .car-azioni-top { display:flex; justify-content:flex-end; gap:8px; margin-bottom:10px; }
   .car-btn { background:var(--c-blu); color:#FFF; border:none; border-radius:8px; padding:10px 16px; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; }
   .car-btn.sec { background:#EDEAE3; color:#1A1A18; } .car-btn.rosso { background:#FBEAE8; color:#C0392B; }
+  .car-copia { background:#FFF5DC; color:#7A5A00; border-radius:10px; padding:8px 12px; font-size:12.5px; margin-bottom:10px; text-align:center; }
   .car-err { background:#FBEAE8; color:#C0392B; border-radius:10px; padding:12px; font-size:13px; }
   /* finestra di inserimento */
   .car-ov { position:fixed; inset:0; background:rgba(26,26,24,.45); z-index:300; display:flex; align-items:flex-end; justify-content:center; }
@@ -121,21 +122,53 @@ async function carichiRender(el, opz = {}) {
     if (m) start = m[1];
     Carichi.lunedi = _carLunedi(start);
   }
-  el.innerHTML = '<div class="car-wrap"><div class="loading">Caricamento...</div></div>';
   const dal = Carichi.lunedi, al = _carPiu(dal, 6);
+  // 16/12/2026: copia della settimana sul telefono. Si mostra subito quella dell'ultima volta,
+  // poi arrivano i dati veri. Senza rete resta la copia con scritto di quando è.
+  const chiave = `/__dati/carichi-${dal}.json`;
+  const copia = await _carCopia(chiave);
+  if (Carichi.lunedi !== dal) return;
+  const giaVista = Carichi.settimanaCaricata === dal;   // ricarica della stessa settimana: niente copia né "Caricamento"
+  if (giaVista) { /* resta a schermo quella che c'è */ }
+  else if (copia) {
+    Carichi.righe = copia.righe || []; if (!Carichi.soccide.length) Carichi.soccide = copia.soccide || [];
+    Carichi.copiaTs = copia.ts; Carichi.inAggiornamento = true; _carDisegna();
+  } else el.innerHTML = '<div class="car-wrap"><div class="loading">Caricamento...</div></div>';
+  const err0 = (window._sbErroriTab || []).length, silenzioPrima = window._sbSilenzioso;
+  window._sbSilenzioso = true;
+  let righe, soccide;
   try {
-    const [righe, soccide] = await Promise.all([
+    [righe, soccide] = await Promise.all([
       sb('carichi_calendario', `?data=gte.${dal}&data=lte.${al}&select=*&order=data.asc,ora.asc.nullslast,id.asc`),
       Carichi.soccide.length ? Promise.resolve(Carichi.soccide) : sb('soccide', '?select=id,nome,attiva,tipo&order=nome.asc'),
     ]);
-    Carichi.righe = Array.isArray(righe) ? righe : [];
-    Carichi.soccide = Array.isArray(soccide) ? soccide : [];
-  } catch (e) {
-    el.innerHTML = `<div class="car-wrap"><div class="car-err">Non riesco a leggere il calendario. Riprova tra poco.</div></div>`;
+  } catch (e) { righe = null; }
+  window._sbSilenzioso = silenzioPrima;
+  if (Carichi.lunedi !== dal) return;   // nel frattempo si è passati a un'altra settimana
+  const fallita = righe === null || (window._sbErroriTab || []).length > err0;
+  Carichi.inAggiornamento = false;
+  if (fallita) {
+    if (giaVista) { if (!Carichi.copiaTs) Carichi.copiaTs = Carichi.vistaTs; _carDisegna(); return; }
+    if (copia) { _carDisegna(); return; }   // resta la copia, con "senza rete"
+    el.innerHTML = `<div class="car-wrap"><div class="car-err">Non riesco a leggere il calendario: manca la rete. Riprova tra poco.</div></div>`;
     return;
   }
+  Carichi.righe = Array.isArray(righe) ? righe : [];
+  Carichi.soccide = Array.isArray(soccide) ? soccide : [];
+  Carichi.copiaTs = null; Carichi.settimanaCaricata = dal; Carichi.vistaTs = Date.now();
+  _carCopia(chiave, { ts: Date.now(), righe: Carichi.righe, soccide: Carichi.soccide });
   _carDisegna();
 }
+
+// Copia dei dati sul telefono (Cache del browser, non tocca il service worker). Senza valore = legge.
+async function _carCopia(chiave, valore) {
+  try {
+    const c = await caches.open('dati-lecorti-v1');
+    if (valore === undefined) { const r = await c.match(chiave); return r ? await r.json() : null; }
+    await c.put(chiave, new Response(JSON.stringify(valore), { headers: { 'Content-Type': 'application/json' } }));
+  } catch (e) { return null; }
+}
+function _carOra(ts) { const d = new Date(ts); return `${d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })} alle ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
 
 function _carDisegna() {
   const dal = Carichi.lunedi, al = _carPiu(dal, 6), oggi = _carOggi();
@@ -160,6 +193,7 @@ function _carDisegna() {
   const impegni = Carichi.righe.filter(r => r.tipo === 'IMPEGNO').length;
 
   let html = `<div class="car-wrap">`;
+  if (Carichi.copiaTs) html += `<div class="car-copia">${Carichi.inAggiornamento ? '⏳ Aggiornamento in corso' : '📴 Senza rete'} · dati del ${_carOra(Carichi.copiaTs)}</div>`;
   html += `<div class="car-testa">
       <button class="car-freccia" onclick="carichiSposta(-7)" aria-label="Settimana prima">‹</button>
       <div class="car-sett"><div class="car-sett-t">${titoloDate}</div>
