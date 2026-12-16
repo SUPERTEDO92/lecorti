@@ -1325,8 +1325,12 @@ async function loadAll() {
   // Le letture secondarie, se falliscono, danno una lista vuota come prima.
   const lista = v => Array.isArray(v) ? v : [];
   const facoltativa = p => p.then(lista, () => []);
-  [allSoccide, allLotti, allUscite, allTrasferimenti, allMortalita, allSanitario, allVenditeDirette, allUsciteCategorie, allVenditeDiretteCategorie, allNoteVet, allArchivioDoc,
-   allIngressi, allLettereDop, allPrelievi, allScorteVD, allMangime, allFarmaci, allCarichiProssimi] = await Promise.all([
+  // 16/12/2026: se manca la rete le letture tornano vuote. Con dei dati già a schermo (copia sul telefono
+  // o apertura precedente) NON si sostituiscono con quelle vuote: si tengono e compare "📴 Senza rete".
+  const err0 = (window._sbErroriTab || []).length;
+  const _cmpPrima = typeof Compiti !== 'undefined' ? [Compiti.lista, Compiti.caricati] : null;
+  const _carPrima = typeof Caricamenti !== 'undefined' ? [Caricamenti.lista, Caricamenti.caricati] : null;
+  const ris = await Promise.all([
     sb('soccide', '?order=nome'),
     sb('lotti', '?order=data_ingresso.desc'),
     sb('uscite', '?order=data_uscita.desc'),
@@ -1356,9 +1360,80 @@ async function loadAll() {
     // Documenti caricati dai responsabili con il bottone "Carica documento" — 02/12/2026
     caricamentiCarica('RUBEN').catch(() => {}),
   ]);
+  const fallite = (window._sbErroriTab || []).slice(err0);
+  const essenzialiOk = !fallite.some(t => DATI_ESSENZIALI.includes(t));
+  if (!essenzialiOk && allSoccide.length) {
+    if (_cmpPrima && !Compiti.caricati) [Compiti.lista, Compiti.caricati] = _cmpPrima;          // compiti e documenti
+    if (_carPrima && !Caricamenti.caricati) [Caricamenti.lista, Caricamenti.caricati] = _carPrima; // di prima, non vuoti
+    statoDati('offline'); return false;
+  }
+  [allSoccide, allLotti, allUscite, allTrasferimenti, allMortalita, allSanitario, allVenditeDirette, allUsciteCategorie, allVenditeDiretteCategorie, allNoteVet, allArchivioDoc,
+   allIngressi, allLettereDop, allPrelievi, allScorteVD, allMangime, allFarmaci, allCarichiProssimi] = ris;
   renderHome();
   renderStorico();
   renderTrasferimenti();
+  if (essenzialiOk) { _datiCopiaTs = null; statoDati('ok'); copiaDatiSalva(); }
+  return essenzialiOk;
+}
+
+// ── Copia dei dati sul telefono (16/12/2026, Ruben: "in una zona che non prende tanto") ──
+// All'apertura si mostrano subito i dati dell'ultima volta, poi arrivano quelli veri.
+// Senza rete restano quelli salvati, con scritto di quando sono. Inserire si può solo con la rete.
+const DATI_ESSENZIALI = ['soccide', 'lotti', 'uscite', 'trasferimenti', 'mortalita', 'lotti_ingressi'];
+const COPIA_CACHE = 'dati-lecorti-v1', COPIA_URL = '/__dati/index.json';
+let _datiCopiaTs = null;
+const _copiaNomi = () => ({ allSoccide, allLotti, allUscite, allTrasferimenti, allMortalita, allSanitario, allVenditeDirette, allUsciteCategorie, allVenditeDiretteCategorie, allNoteVet, allArchivioDoc,
+  allIngressi, allLettereDop, allPrelievi, allScorteVD, allMangime, allFarmaci, allCarichiProssimi,
+  compiti: typeof Compiti !== 'undefined' && Compiti.caricati ? Compiti.lista : null,
+  caricati: typeof Caricamenti !== 'undefined' && Caricamenti.caricati ? Caricamenti.lista : null });
+async function copiaDatiSalva() {
+  try {
+    const c = await caches.open(COPIA_CACHE);
+    await c.put(COPIA_URL, new Response(JSON.stringify({ ts: Date.now(), d: _copiaNomi() }), { headers: { 'Content-Type': 'application/json' } }));
+  } catch (e) {}
+}
+async function copiaDatiCarica() {
+  try {
+    const c = await caches.open(COPIA_CACHE), r = await c.match(COPIA_URL);
+    if (!r) return false;
+    const { ts, d } = await r.json();
+    if (!d || !Array.isArray(d.allSoccide) || !d.allSoccide.length) return false;
+    ({ allSoccide, allLotti, allUscite, allTrasferimenti, allMortalita, allSanitario, allVenditeDirette, allUsciteCategorie, allVenditeDiretteCategorie, allNoteVet, allArchivioDoc,
+       allIngressi, allLettereDop, allPrelievi, allScorteVD, allMangime, allFarmaci, allCarichiProssimi } = d);
+    [allPrelievi, allScorteVD, allMangime, allFarmaci, allCarichiProssimi] = [allPrelievi, allScorteVD, allMangime, allFarmaci, allCarichiProssimi].map(v => v || []);
+    if (d.compiti && typeof Compiti !== 'undefined') { Compiti.lista = d.compiti; Compiti.caricati = true; }
+    if (d.caricati && typeof Caricamenti !== 'undefined') { Caricamenti.lista = d.caricati; Caricamenti.caricati = true; }
+    _datiCopiaTs = ts;
+    return true;
+  } catch (e) { return false; }
+}
+function statoDati(stato) {
+  let el = document.getElementById('stato-dati');
+  if (stato === 'ok' || !_datiCopiaTs && stato !== 'offline') { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'stato-dati';
+    el.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:9000;background:#FFF5DC;color:#7A5A00;border:0.5px solid #E8D49A;border-radius:20px;padding:6px 14px;font-size:12px;font-family:var(--mono);box-shadow:0 2px 8px rgba(0,0,0,.12);white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;cursor:pointer;';
+    el.onclick = () => aggiornaDatiOra();
+    document.body.appendChild(el);
+  }
+  const quando = ts => { const d = new Date(ts); return `${d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const ts = _datiCopiaTs || _datiVistiTs;
+  el.textContent = stato === 'offline' ? `📴 Senza rete · dati del ${quando(ts)} · tocca per riprovare` : `⏳ Aggiornamento… dati del ${quando(ts)}`;
+}
+let _datiVistiTs = Date.now();
+function rinfrescaPaginaCorrente() {
+  if (currentPage === 'detail' && currentLottoId) renderDetail(currentLottoId);
+  else if (currentPage === 'calendario') carichiRender(document.getElementById('carichi-content'), { modifica: true, largo: false });
+  else if (currentPage === 'compiti') compitiTab('compiti');
+}
+async function aggiornaDatiOra() {
+  if (_datiCopiaTs) statoDati('carico');
+  window._sbSilenzioso = true;
+  let ok = false;
+  try { ok = await loadAll(); } catch (e) {}
+  window._sbSilenzioso = false;
+  if (ok) { _datiVistiTs = Date.now(); rinfrescaPaginaCorrente(); }
+  return ok;
 }
 
 // --- Mandria di maialini che attraversa lo schermo (03/08/2026: portata su GSAP,
@@ -5648,12 +5723,23 @@ async function salvaModificaLotto() {
   }
 }
 
-// Start
-loadAll().then(() => {
+// Start: prima la copia sul telefono (se c'è), poi i dati veri (16/12/2026)
+function _dopoPrimaApertura() {
   if(compitiDaHash(location.hash)) { history.replaceState(null, '', location.pathname); _cmpTab = 'compiti'; showPage('compiti'); }
   else if(caricamentiDaHash(location.hash)) { history.replaceState(null, '', location.pathname); showPage('caricati'); }
   else if(location.hash === '#calendario') { history.replaceState(null, '', location.pathname); _apriCalendarioDomani(); }
-});
+}
+(async () => {
+  if (await copiaDatiCarica()) {
+    renderHome(); renderStorico(); renderTrasferimenti();
+    statoDati('carico');
+    _dopoPrimaApertura();
+    await aggiornaDatiOra();
+  } else {
+    await loadAll();
+    _dopoPrimaApertura();
+  }
+})();
 // notifica di mezzogiorno "🚚 Domani …": apre il calendario sulla settimana di domani (16/12/2026)
 function _apriCalendarioDomani() {
   if (typeof Carichi !== 'undefined') { const d = new Date(); d.setDate(d.getDate() + 1); Carichi.lunedi = _carLunedi(d.toLocaleDateString('sv-SE')); }
@@ -5669,11 +5755,7 @@ document.addEventListener('visibilitychange', () => {
   if (currentPage === 'inserimento' || document.getElementById('car-ov') || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')
       || [...document.querySelectorAll('.modal-overlay')].some(m => getComputedStyle(m).display !== 'none')) return;
   _nascostaDa = 0;
-  loadAll().then(() => {
-    if (currentPage === 'detail' && currentLottoId) renderDetail(currentLottoId);
-    else if (currentPage === 'calendario') carichiRender(document.getElementById('carichi-content'), { modifica: true, largo: false });
-    else if (currentPage === 'compiti') compitiTab('compiti');
-  }).catch(() => {});
+  aggiornaDatiOra();
 });
 // tocco su una notifica con la pagina già aperta (es. "Samuele ha confermato")
 window.addEventListener('hashchange', () => {

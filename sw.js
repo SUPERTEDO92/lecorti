@@ -4,8 +4,10 @@
 // salvata e intanto si scarica quella pubblicata su Vercel; se è cambiata, la pagina avvisa
 // "Nuova versione" (tocco = ricarica). I DATI (Supabase) non passano mai dalla copia: sempre dal vivo.
 // Le altre pagine (samuele, claudio, direzione…) restano come prima, sempre dalla rete.
-const CACHE = 'lecorti-index-v1';
-const PAGINE_INDEX = ['/', '/index.html'];
+// 16/12/2026: copia anche del Calendario carichi (carichi.html, app a sé sulla schermata Home).
+const CACHE = 'lecorti-pagine-v2';
+const PAGINE_INDEX = ['/', '/index.html', '/carichi.html'];
+const chiavePagina = p => p === '/carichi.html' ? '/carichi.html' : '/index.html';
 const ESTERNI = ['https://cdnjs.cloudflare.com/', 'https://fonts.googleapis.com/', 'https://fonts.gstatic.com/'];
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -31,7 +33,7 @@ function daIndex(req) {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || !daIndex(req)) return; // tutto il resto (Supabase compreso) va in rete come sempre
-  const chiave = req.mode === 'navigate' ? new Request(new URL('/index.html', self.location.origin).href) : req;
+  const chiave = req.mode === 'navigate' ? new Request(new URL(chiavePagina(new URL(req.url).pathname), self.location.origin).href) : req;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const salvata = await cache.match(chiave, { ignoreSearch: req.mode === 'navigate' });

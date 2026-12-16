@@ -70,6 +70,10 @@ async function sb(table, query = '') {
 }
 function sbErrore(table, msg) {
   console.error(`Lettura ${table} fallita:`, msg);
+  // 16/12/2026: le pagine con la copia dei dati sul telefono guardano quali letture sono fallite (rete assente)
+  // e, mentre mostrano la copia, non vogliono l'avviso rosso per ogni tabella
+  (window._sbErroriTab = window._sbErroriTab || []).push(table);
+  if (window._sbSilenzioso) return;
   showToast(`⚠ Errore caricamento dati (${table}): ${msg}. I dati mostrati potrebbero essere incompleti — ricarica la pagina.`, false);
 }
 
