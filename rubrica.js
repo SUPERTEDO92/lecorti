@@ -26,6 +26,7 @@ const allevamenti = [
   { nome: 'AMEDEO PELIZZOLA', indirizzo: "Via Rivella 13, Fr. Villa — Castel d'Aiano (BO)", cod_asl: '013BO543', cod_parma: 'BO111', tag: null },
   { nome: 'BERTESAGO PIETRO', indirizzo: 'Via Roma, 34 — 26010 Moscazzano (CR)', cod_fisc: 'BRT PTR 57B02 E380S', piva: '00899220198', cod_asl: '060CR001', cod_parma: 'CR234', tag: null },
   { nome: 'SEMENZA DAVIDE DESIDERIO', indirizzo: 'Via Milano, 77 — C.na Pollarana, 26866 Castiraga Vidardo (LO)', cod_fisc: 'SMN DDD 74L26 F205S', piva: '03307610968', cod_asl: 'IT015LO004', cod_parma: 'MI108', tag: null },
+  { nome: "SOCIETA' AGRICOLA LE CORTI S.R.L", indirizzo: 'Via Bargnano N°5 — 25030 Longhena (BS) · Tel. 030 975239 - 329 6718453', piva: '02973670983', cod_sdi: 'T04ZHR3', tag: 'lecorti', ruolo: 'Dati di fatturazione' },
   { nome: 'SOC. AGRICOLA TORRE MIRABELLA', indirizzo: 'Via Bargnano, 5 — 25030 Longhena (BS)', piva: '04471010985', tag: 'cessionario', ruolo: 'Destinatario' },
   { nome: 'SCOTUZZI AGRISERVIZI S.p.A.', indirizzo: 'Via Bargnano, 5 — 25030 Longhena (BS) · Tel. 030 975239', piva: '00277120176', cod_sdi: 'T04ZHR3', tag: 'cessionario', ruolo: 'Cessionario' },
   { nome: "SOC. AGRICOLA FAPPANI ALBERTO E BARONCHELLI CLARA S.S.", indirizzo: 'Via Garibaldi, 9, Fraz. Motella — 25022 Borgo San Giacomo (BS) · Tel./Fax 030.948600 · REA 398886 · Targa FF 946 ZS', piva: '01868680982', cod_asl: '020BS207', cod_parma: 'BS534', tag: 'cessionario', ruolo: 'Acquirente' },
