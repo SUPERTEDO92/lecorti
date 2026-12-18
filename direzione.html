@@ -1081,8 +1081,8 @@ function vistaMappa(nome, el) {
 // Spostamento nuovo tra stalle = riga in stalle_movimenti: il calendario si aggiorna da solo.
 const SOCCIDE_CALENDARIO = ['SEMENZA'];
 const FASCE_PESO = [            // gruppi di stalle con lo stesso tipo di pagamento (nomi di soccide_stalle)
-  { n: 'Magroni (tunnel)', k: 'mag', stalle: ['TUNNEL VERDE', 'TUNNEL B6', 'TUNNEL B7', 'TUNNEL B8', 'PALM BEACH'] },
-  { n: 'Grassi (ingrasso)', k: 'gra', stalle: ['INGRASSO', 'TETTOIA', 'CORTILE'] },
+  { n: 'Magroni (tunnel)', k: 'mag', stalle: ['TUNNEL VERDE', 'TUNNEL B6', 'TUNNEL B7', 'TUNNEL B8'] },
+  { n: 'Grassi (ingrasso)', k: 'gra', stalle: ['INGRASSO', 'TETTOIA', 'CORTILE', 'PALM BEACH'] },
 ];
 const SENZA_STALLA = 'senza stalla';
 const MESI_IT = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
@@ -1181,7 +1181,7 @@ function vistaCalendario(nome, el) {
       </div>`).join('')}
     </div>`;
   });
-  h += `</div><div class="note">Ogni riga: per quanti giorni sono stati presenti quanti maiali. Un periodo nuovo comincia a ogni arrivo, uscita o spostamento tra tunnel e ingrasso; dentro il periodo il numero è la media (i morti lo abbassano di poco). Il giorno d'arrivo conta e conta anche il giorno del carico (la mattina i maiali c'erano): chi esce si toglie dal giorno dopo. Magroni = tunnel verde, tunnel bianchi B6-B7-B8 e Palm Beach. Grassi = ingrasso, tettoia e cortile.</div>`;
+  h += `</div><div class="note">Ogni riga: per quanti giorni sono stati presenti quanti maiali. Un periodo nuovo comincia a ogni arrivo, uscita o spostamento tra tunnel e ingrasso; dentro il periodo il numero è la media (i morti lo abbassano di poco). Il giorno d'arrivo conta e conta anche il giorno del carico (la mattina i maiali c'erano): chi esce si toglie dal giorno dopo. Magroni = tunnel verde e tunnel bianchi B6-B7-B8. Grassi = ingrasso, tettoia, cortile e Palm Beach.</div>`;
   el.innerHTML = h;
   if (typeof gsap !== 'undefined') gsap.from('#alleva-view .cal-m', { opacity: 0, y: 20, duration: .5, stagger: .08, ease: 'power3.out', delay: .1, clearProps: 'transform,opacity' });
 }
