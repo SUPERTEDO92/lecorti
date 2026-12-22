@@ -286,7 +286,7 @@ async function compitiAttivaNotifiche(btn) {
     await _cmpIscrivi(reg);
     _cmpInit = true;
     if (typeof showToast === 'function') showToast('✓ Notifiche attive', true);
-    reg.showNotification('Le Corti', { body: 'Notifiche attive: qui arriveranno i lavori da fare.', icon: '/img/icona-192.png', badge: '/img/badge-96.png' });
+    reg.showNotification('Le Corti', { body: 'Notifiche attive: qui arriveranno i lavori da fare.', icon: '/img/icona-lecorti-192.png', badge: '/img/badge-96.png' });
   } catch (e) {
     if (typeof showToast === 'function') showToast('Notifiche non attivate: ' + (e.message || e), false);
   }
@@ -297,6 +297,6 @@ async function compitiAttivaNotifiche(btn) {
 async function compitiNotificaProva(btn) {
   try {
     const reg = await navigator.serviceWorker.ready;
-    await reg.showNotification('📅 Prova', { body: 'Le notifiche funzionano.', icon: '/img/icona-192.png', badge: '/img/badge-96.png', tag: 'prova' });
+    await reg.showNotification('📅 Prova', { body: 'Le notifiche funzionano.', icon: '/img/icona-lecorti-192.png', badge: '/img/badge-96.png', tag: 'prova' });
   } catch (e) { if (typeof showToast === 'function') showToast('Errore: ' + (e.message || e), false); }
 }

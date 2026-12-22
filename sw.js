@@ -70,7 +70,7 @@ self.addEventListener('push', e => {
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { testo: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.titolo || 'Le Corti', {
     body: d.testo || '',
-    icon: '/img/icona-192.png',
+    icon: '/img/icona-lecorti-192.png',
     badge: '/img/badge-96.png',
     tag: d.tag || undefined,
     renotify: !!d.tag,
