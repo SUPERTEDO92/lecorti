@@ -104,18 +104,19 @@ function render() {
         : tuttiLiquidati ? '<span class="lf-stato dafare" hidden>Da fatturare</span>'
         : '<span class="lf-stato attesa" hidden>In attesa della liquidazione</span>';
 
+      const soccidaSopra = !!window.SOCCIDA_SOPRA; // liquidazioni.html: soccida sopra i bottoni dei documenti
       let out = `<div class="liq-row">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong style="color:var(--text);font-size:16px;font-family:var(--mono);">${fmtDate(u.data_uscita)}</strong>${u.numero_ddt ? `<span style="font-size:20px;font-family:var(--mono);font-weight:600;color:var(--text);">Bolla n. ${u.numero_ddt}</span>` : ''}</div>
+        ${soccidaSopra ? `<div class="liq-soccida" style="margin-bottom:8px;"><span class="liq-soc-et">Soccida:</span> ${socNome}</div>` : ''}
         ${(u.ddt_documento_id || u.liquidazione_documento_id || u.fattura_documento_id) ? `<div style="display:flex;gap:6px;margin-bottom:8px;">
           ${u.ddt_documento_id ? `<button onclick="apriDocumento(${u.ddt_documento_id})" style="flex:1;background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius);padding:6px 10px;font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;font-family:var(--font);">📄 DDT</button>` : ''}
           ${u.liquidazione_documento_id ? `<button onclick="transizioneBanconota(this, () => apriDocumento(${u.liquidazione_documento_id}))" style="flex:1;background:var(--green-bg,#EBF5EF);border:0.5px solid #B8DECA;border-radius:var(--radius);padding:6px 10px;font-size:12px;font-weight:600;color:var(--green,#2A7A4B);cursor:pointer;font-family:var(--font);">📄 Liquidazione</button>` : ''}
           ${u.fattura_documento_id ? `<button onclick="apriDocumento(${u.fattura_documento_id})" style="flex:1;background:#FDF3E7;border:0.5px solid #EAD2A8;border-radius:var(--radius);padding:6px 10px;font-size:12px;font-weight:600;color:var(--accent,#C17B2A);cursor:pointer;font-family:var(--font);">📄 Fattura</button>` : ''}
         </div>` : ''}
         <div class="liq-top">
-          <div>
+          ${soccidaSopra ? '' : `<div>
             <div class="liq-soccida">${socNome}</div>
-
-          </div>
+          </div>`}
           <div class="liq-macello">MACELLO: ${u.macello || '—'}</div>
         </div>
         <div class="liq-fatt${u.cessionario ? ' cess' : ''}" style="background:${u.cessionario ? '#FDF3E0' : '#F5F3EE'};border:0.5px solid ${u.cessionario ? '#F0C870' : 'var(--border)'};border-radius:var(--radius);padding:6px 10px;margin-bottom:8px;font-size:14px;font-weight:600;color:${u.cessionario ? '#9A6010' : 'var(--text3)'};display:flex;align-items:center;gap:6px;"><span class="lf-et">📄 Fatturare a:</span> <span class="lf-nome">${u.cessionario || u.macello || '—'}</span>${statoFatt}</div>
