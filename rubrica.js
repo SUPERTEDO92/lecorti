@@ -46,6 +46,8 @@ const allevamenti = [
   { nome: 'AZ. AGR. LUCREZIA Società Agricola A R.L.', indirizzo: '25020 Offlaga (BS)', piva: '03523400988', cod_asl: '122BS046', cod_parma: 'BS175', tag: null },
   { nome: 'PEDRONI IVAN E EMANUEL Soc. Agr. S.S.', indirizzo: 'C.na Pedroni, 2 — 25020 Cremezzano di San Paolo (BS) · Tel./Fax 030.9970692', piva: '01938010988', cod_asl: '138BS005/3', cod_parma: '—', tag: null },
   { nome: 'ALLEVAMENTI R&L di Gallotti Riccardo', indirizzo: 'Via Diaz, 12, Fraz. San Lorenzo Mondinaro — 26040 Cella Dati (CR) · Cell. 345 7531785 · Mail r.gallotti96@gmail.com · PEC gallotti.riccardo@legalmail.it', cod_fisc: 'GLLRCR96H15F205U', piva: '13861200965', cod_sdi: '5W4A8J1', tag: null },
+  { nome: 'F.LLI BARONE SRL', indirizzo: 'Via Ponte delle Tavole, 21 — 80030 San Vitaliano (NA) · Mail f.llibarone2014@libero.it · PEC f.llibarone@pec.it · Autista Salvatore Barone · Motrice GC851JF · Rimorchio XA780ND · Aut. sanitaria CEITTS150001111 del 07/08/2020', piva: '05179801211', cod_fisc: '05179801211', cod_sdi: 'KRRH6B9', tag: 'cessionario', ruolo: 'Cessionario' },
+  { nome: 'SORAL S.R.L.', indirizzo: 'Via Romana, 15/17 — Pagani (SA) · Mail gestioneordini@soralsrl.it · Referente Giancarlo Sorrentino 392 8062789 · ASL Pagani 081 9212942, d.gioia@aslsalerno.it', cod_asl: 'Cod. CE IT2643M', cod_parma: '—', tag: 'macello' },
   { nome: 'AGRICOLA TRE VALLI SOC. COOP. A R.L.', indirizzo: 'Via Mazzacavallo, 47, Fraz. Magreta — 41043 Formigine (MO) · Tel. 059550277', cod_asl: 'Cod. CE IT207M', cod_parma: '—', tag: 'macello' },
 ];
 
