@@ -60,33 +60,12 @@
 
   .container { max-width: 680px; margin: 0 auto; padding: 20px 16px; }
 
-  @property --wipe {
-    syntax: '<percentage>';
-    inherits: false;
-    initial-value: -45%;
-  }
+  /* Cambio linguetta (23/12/2026, Ruben: "vanno a scatti"): cambio immediato con una dissolvenza breve,
+     niente pagine sovrapposte e niente righe che si muovono. Barra di scorrimento sempre presente = nessuno spostamento laterale. */
+  html { overflow-y: scroll; }
   .tab-pagina { display: none; }
-  .tab-pagina.visible {
-    display: block;
-    --wipe: -45%;
-    animation: pageWipeIn .9s cubic-bezier(.4,0,.2,1) forwards;
-    -webkit-mask-image: linear-gradient(to right, black 0%, black calc(var(--wipe) - 45%), transparent var(--wipe), transparent 100%);
-    mask-image: linear-gradient(to right, black 0%, black calc(var(--wipe) - 45%), transparent var(--wipe), transparent 100%);
-  }
-  @keyframes pageWipeIn {
-    from { --wipe: -45%; }
-    to   { --wipe: 145%; }
-  }
-  .tab-pagina.incoming {
-    position: fixed; top: 0; bottom: 0; left: 50%;
-    transform: translateX(-50%);
-    width: 100%; max-width: 680px;
-    overflow-y: auto;
-    background: var(--bg);
-    z-index: 200;
-    margin: 0;
-    padding: 20px 16px 40px;
-  }
+  .tab-pagina.visible { display: block; animation: paginaEntra .18s ease-out; }
+  @keyframes paginaEntra { from { opacity: 0; } to { opacity: 1; } }
 
   /* Parte alta ferma (23/12/2026, Ruben): linguette e filtri restano visibili, scorre solo l'elenco.
      --h-testata e --h-schede le misura misuraParteAlta() */
@@ -95,7 +74,6 @@
   .fissa { top: calc(var(--h-testata, 70px) + var(--h-schede, 62px)); z-index: 5; padding-top: 2px; margin-bottom: 12px; box-shadow: 0 6px 8px -7px rgba(26,26,24,.35); }
   .fissa .chips { margin-bottom: 6px; }
   .fissa .filtri-sec { margin-bottom: 0; padding-bottom: 10px; }
-  .tab-pagina.incoming .fissa { position: static; }
   @media print { .header, .tabbar, .fissa { position: static !important; } }
 
   /* Foto dei maialini (23/12/2026, Ruben): a sinistra, sfuma nel colore della pagina verso destra e verso l'alto.
@@ -105,7 +83,6 @@
     /* Schermo largo (23/12/2026, Ruben: si usa sempre da PC): maialino stretto a sinistra, elenco su tutto il resto */
     :root { --col-foto: clamp(170px, 17vw, 330px); --larg-elenco: min(calc(100vw - var(--col-foto) - 40px), 1400px); }
     .container { margin-left: var(--col-foto); max-width: none; width: var(--larg-elenco); }
-    .tab-pagina.incoming { left: var(--col-foto); transform: none; width: var(--larg-elenco); max-width: none; }
     .foto-sfondo {
       display: block; position: fixed; left: 0; bottom: 0; z-index: -1; pointer-events: none;
       width: calc(var(--col-foto) + 24px); aspect-ratio: 370 / 500;
@@ -343,23 +320,11 @@
       box-shadow: 0 4px 12px rgba(26,26,24,.14);
     }
     .liq-row:hover {
-      transform: translateY(-3px) scale(1.005);
       box-shadow: var(--shadow-lg);
     }
     .trasf-row:hover {
-      transform: translateY(-2px);
       box-shadow: var(--shadow-md);
     }
-    .liq-row, .trasf-row {
-      animation: rowIn .38s cubic-bezier(.22,1,.36,1) backwards;
-    }
-    .list-wrap .liq-row:nth-child(1), #list .liq-row:nth-child(1) { animation-delay: .03s; }
-    #list .liq-row:nth-child(2) { animation-delay: .08s; }
-    #list .liq-row:nth-child(3) { animation-delay: .13s; }
-    #list .liq-row:nth-child(4) { animation-delay: .18s; }
-    #list .liq-row:nth-child(5) { animation-delay: .23s; }
-    #list .liq-row:nth-child(n+6) { animation-delay: .26s; }
-    @keyframes rowIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     .loading { animation: loadingPulse 1.3s ease-in-out infinite; }
     @keyframes loadingPulse { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
     input:focus {
@@ -385,23 +350,6 @@
     filter: drop-shadow(0 10px 12px rgba(26,26,24,.3));
   }
 
-  /* ── PORTELLONE — ante che si aprono su Trasferimenti ── */
-  #trasf-door-left, #trasf-door-right {
-    position: fixed; top: 0; bottom: 0; width: 51vw; z-index: 350;
-    background: linear-gradient(180deg, #3A3A38 0%, #201F1D 100%);
-    border-top: 4px solid #555; border-bottom: 4px solid #151412;
-    pointer-events: none;
-    transform: scaleX(0);
-  }
-  #trasf-door-left { left: -1px; transform-origin: left center; border-right: 3px solid #111; }
-  #trasf-door-right { right: -1px; transform-origin: right center; border-left: 3px solid #111; }
-  #trasf-door-left::after, #trasf-door-right::after {
-    content: ''; position: absolute; top: 50%; width: 10px; height: 60px;
-    background: #888; border-radius: 4px; transform: translateY(-50%);
-  }
-  #trasf-door-left::after { right: 14px; }
-  #trasf-door-right::after { left: 14px; }
-
   /* --- Transizione "banconota" (01/08/2026) --- */
   #banc-cover {
     position: fixed; z-index: 998; pointer-events: none; border-radius: 50%;
@@ -423,8 +371,6 @@
 
 
 <img class="running-truck" id="running-truck" src="img/truck-transfer.png" alt="">
-<div id="trasf-door-left"></div>
-<div id="trasf-door-right"></div>
 
 <div class="header">
   <img src="img/piglet-tycoon.svg" alt="" class="header-mascot">
@@ -561,58 +507,24 @@ document.querySelectorAll('.fissa').forEach(f => {
 });
 
 function switchPagina(p) {
+  if(p === paginaAttiva) { window.scrollTo(0, 0); return; }
   paginaAttiva = p;
-  const targetId = { liq: 'pagina-liq', trasf: 'pagina-trasf', rubrica: 'pagina-rubrica' }[p];
-  const newPage = document.getElementById(targetId);
-  const oldPages = document.querySelectorAll('.tab-pagina.visible');
-  document.getElementById('tab-btn-liq').classList.toggle('active', p === 'liq');
-  document.getElementById('tab-btn-trasf').classList.toggle('active', p === 'trasf');
-  document.getElementById('tab-btn-rubrica').classList.toggle('active', p === 'rubrica');
-  document.getElementById('totale-annuale').style.display = (p === 'liq' && document.getElementById('ta-val').textContent !== '—') ? 'flex' : 'none';
   if(p === 'rubrica' && !window._rubricaInit) { window._rubricaInit = true; rubRender(allevamenti); }
+  ['liq', 'trasf', 'rubrica'].forEach(x => {
+    document.getElementById('tab-btn-' + x).classList.toggle('active', x === p);
+    document.getElementById('pagina-' + x).classList.toggle('visible', x === p);
+  });
+  window.scrollTo(0, 0);
 
-  if(p === 'liq') {
-    const cover = document.getElementById('banc-cover');
-    const bill = document.getElementById('banc-bill');
-    if(cover && bill) {
-      const cx = window.innerWidth / 2, cy = 40;
-      const maxDim = Math.max(window.innerWidth, window.innerHeight) * 2.4;
-      gsap.killTweensOf([cover, bill]);
-      gsap.set(cover, { left: cx, top: cy, width: 20, height: 20, scale: 0, opacity: 1 });
-      gsap.set(bill, { left: cx, top: cy, opacity: 0, scale: 0.3, rotate: -8 });
-      const tlb = gsap.timeline();
-      tlb.to(bill, { opacity: 1, scale: 0.75, rotate: -2, duration: 0.18, ease: 'power1.out' })
-        .to(cover, { scale: maxDim / 20, duration: 0.55, ease: 'power2.inOut' }, 0.05)
-        .to(bill, { scale: 1.15, rotate: 0, duration: 0.5, ease: 'power2.inOut' }, 0.05)
-        .to([cover, bill], { opacity: 0, duration: 0.3, ease: 'power2.out' }, '+=0.15')
-        .set(cover, { opacity: 1, scale: 0 })
-        .set(bill, { opacity: 0, scale: 0.3 });
-    }
-  }
-
+  // il camion passa in basso, senza coprire la pagina
+  const truck = document.getElementById('running-truck');
+  gsap.killTweensOf(truck);
+  gsap.set(truck, { x: -220, opacity: 0 });
   if(p === 'trasf') {
-    const truck = document.getElementById('running-truck');
-    const doorL = document.getElementById('trasf-door-left');
-    const doorR = document.getElementById('trasf-door-right');
-    gsap.killTweensOf([truck, doorL, doorR]);
-    gsap.set(truck, { x: -220, y: 0, opacity: 0 });
-    gsap.set([doorL, doorR], { scaleX: 0 });
-    const tl = gsap.timeline();
-    tl.to(truck, { x: '38vw', y: -6, opacity: 1, duration: 0.5, ease: 'power2.out' })
-      .to([doorL, doorR], { scaleX: 1, duration: 0.32, ease: 'power2.out' }, '-=0.05')
-      .to([doorL, doorR], { scaleX: 0, duration: 0.42, ease: 'power2.inOut' }, '+=0.22')
-      .to(truck, { x: '120vw', opacity: 0, duration: 0.42, ease: 'power1.in' }, '<');
+    gsap.timeline()
+      .to(truck, { x: '45vw', opacity: 1, duration: 0.7, ease: 'power1.out' })
+      .to(truck, { x: '120vw', opacity: 0, duration: 0.7, ease: 'power1.in' });
   }
-
-  newPage.classList.remove('visible');
-  void newPage.offsetWidth;
-  newPage.classList.add('incoming');
-  newPage.classList.add('visible');
-  setTimeout(() => {
-    window.scrollTo(0, 0);
-    newPage.classList.remove('incoming');
-    oldPages.forEach(el => { if(el !== newPage) el.classList.remove('visible'); });
-  }, 920);
 }
 
 // ── RUBRICA (sola lettura, per Ilaria) ──
