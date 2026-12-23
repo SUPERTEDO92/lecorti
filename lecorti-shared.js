@@ -472,6 +472,7 @@ function rubTestoCompleto(a) {
   }
   let t = (a.ruolo ? a.ruolo.toUpperCase() + ': ' : '') + a.nome + '\n' + a.indirizzo;
   if(a.piva) t += '\nP.IVA: ' + a.piva;
+  if(a.cod_fisc) t += '\nCod. Fisc.: ' + a.cod_fisc;
   if(a.cod_sdi) t += '\nCodice SDI: ' + a.cod_sdi;
   return t;
 }
