@@ -125,11 +125,30 @@
     }
     .liq-fatt .lf-et { font-size: 13px; font-weight: 500; font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--text2); }
     .liq-fatt .lf-nome { font-size: 24px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
-    .liq-fatt.cess .lf-nome { color: #9A6010; }
+    /* colore della casella = stato della fattura (Ruben 23/12/2026): verde fatturato, giallo da fatturare, rosso manca la liquidazione */
+    .liq-row .liq-fatt { background: #F5F3EE !important; }
+    .liq-row .liq-fatt:has(.fatta)  { background: #BFE5CC !important; }
+    .liq-row .liq-fatt:has(.dafare) { background: #FFE27A !important; }
+    .liq-row .liq-fatt:has(.attesa) { background: #F6B9B1 !important; }
+    .liq-fatt .lf-et { color: var(--text) !important; }
+
+    /* Dati del carico più grandi */
+    #list .liq-row > div:first-child strong { font-size: 20px !important; }
+    #list .liq-row > div:first-child span { font-size: 24px !important; }
+    #list .liq-row .liq-soccida { font-size: 26px; font-weight: 800; }
+    #list .liq-row .liq-soc-et { font-size: 26px; font-weight: 800; color: var(--text); }
+    #list .liq-row button { font-size: 15px !important; }
+    #list .liq-macello { font-size: 20px; }
+    #list .lg-label { font-size: 15px; color: var(--text2); }
+    #list .lg-val { font-size: 28px; font-weight: 700; }
+    #list .liq-grid + div { font-size: 17px !important; }
+    #list .liq-netto-label { font-size: 17px; }
+    #list .liq-netto-val { font-size: 30px !important; }
+    #list .liq-row .liq-pending { font-size: 17px !important; }
     .liq-fatt .lf-stato { display: inline-block !important; font-size: 14px; font-weight: 600; padding: 6px 14px; border-radius: 16px; }
-    .lf-stato.fatta { background: var(--green-bg); color: var(--green); border: 1px solid #B8DECA; }
-    .lf-stato.dafare { background: #C17B2A; color: #FFF; }
-    .lf-stato.attesa { background: #FFF; color: var(--text2); border: 1px solid var(--border); }
+    .lf-stato.fatta { background: #FFF; color: #1F6B3F; border: 1px solid #2A7A4B; }
+    .lf-stato.dafare { background: #FFF; color: #7A5600; border: 1px solid #B58900; }
+    .lf-stato.attesa { background: #FFF; color: #A02A1E; border: 1px solid #C0392B; }
 
     /* Trasferimenti: stato delle fatture nella stessa posizione */
     .trasf-row:has(.trasf-lato) { position: relative; padding-right: 306px; min-height: 150px; }
