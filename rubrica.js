@@ -45,6 +45,7 @@ const allevamenti = [
   { nome: 'FRATELLI CAPPOLA SRL', indirizzo: 'Strada Statale Tiburtina Valeria Km 192,94 — 65028 Tocco da Casauria (PE)', cod_asl: 'Cod. CE IT2204M', cod_parma: '—', tag: 'macello' },
   { nome: 'AZ. AGR. LUCREZIA Società Agricola A R.L.', indirizzo: '25020 Offlaga (BS)', piva: '03523400988', cod_asl: '122BS046', cod_parma: 'BS175', tag: null },
   { nome: 'PEDRONI IVAN E EMANUEL Soc. Agr. S.S.', indirizzo: 'C.na Pedroni, 2 — 25020 Cremezzano di San Paolo (BS) · Tel./Fax 030.9970692', piva: '01938010988', cod_asl: '138BS005/3', cod_parma: '—', tag: null },
+  { nome: 'ALLEVAMENTI R&L di Gallotti Riccardo', indirizzo: 'Via Diaz, 12, Fraz. San Lorenzo Mondinaro — 26040 Cella Dati (CR) · Cell. 345 7531785 · Mail r.gallotti96@gmail.com · PEC gallotti.riccardo@legalmail.it', cod_fisc: 'GLLRCR96H15F205U', piva: '13861200965', cod_sdi: '5W4A8J1', tag: null },
   { nome: 'AGRICOLA TRE VALLI SOC. COOP. A R.L.', indirizzo: 'Via Mazzacavallo, 47, Fraz. Magreta — 41043 Formigine (MO) · Tel. 059550277', cod_asl: 'Cod. CE IT207M', cod_parma: '—', tag: 'macello' },
 ];
 
@@ -71,6 +72,7 @@ function rubRender(lista) {
         ${a.cod_asl ? `<div style="display:flex;align-items:center;gap:6px;background:var(--bg2);border-radius:20px;padding:4px 10px;font-size:11px;"><span style="color:var(--text3);">ASL</span><span class="mono-bold">${a.cod_asl}</span></div>` : ''}
         ${a.cod_parma && a.cod_parma !== '—' ? `<div style="display:flex;align-items:center;gap:6px;background:var(--bg2);border-radius:20px;padding:4px 10px;font-size:11px;"><span style="color:var(--text3);">Parma DOP</span><span class="mono-bold">${a.cod_parma}</span></div>` : ''}
         ${a.piva ? `<div style="display:flex;align-items:center;gap:6px;background:var(--bg2);border-radius:20px;padding:4px 10px;font-size:11px;"><span style="color:var(--text3);">P.IVA</span><span class="mono-bold">${a.piva}</span></div>` : ''}
+        ${a.cod_fisc ? `<div style="display:flex;align-items:center;gap:6px;background:var(--bg2);border-radius:20px;padding:4px 10px;font-size:11px;"><span style="color:var(--text3);">C.F.</span><span class="mono-bold">${a.cod_fisc}</span></div>` : ''}
         ${a.cod_sdi ? `<div style="display:flex;align-items:center;gap:6px;background:var(--bg2);border-radius:20px;padding:4px 10px;font-size:11px;"><span style="color:var(--text3);">SDI</span><span class="mono-bold">${a.cod_sdi}</span></div>` : ''}
       </div>
       <button data-label="📋 Copia anagrafica completa" onclick="rubCopia(rubTestoCompleto(_rubListaAttuale[${i}]), this)" style="width:100%;padding:8px;background:var(--bg2);color:var(--text2);border:0.5px solid var(--border);border-radius:8px;font-size:12px;font-family:var(--font);cursor:pointer;">📋 Copia anagrafica completa</button>
