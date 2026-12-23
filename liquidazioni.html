@@ -102,14 +102,40 @@
      Su schermo largo sta nel margine a sinistra, sul telefono (niente margine) nella testata. */
   .foto-sfondo { display: none; }
   @media (min-width: 1000px) {
+    /* Schermo largo (23/12/2026, Ruben: si usa sempre da PC): maialino stretto a sinistra, elenco su tutto il resto */
+    :root { --col-foto: clamp(170px, 17vw, 330px); --larg-elenco: min(calc(100vw - var(--col-foto) - 40px), 1400px); }
+    .container { margin-left: var(--col-foto); max-width: none; width: var(--larg-elenco); }
+    .tab-pagina.incoming { left: var(--col-foto); transform: none; width: var(--larg-elenco); max-width: none; }
     .foto-sfondo {
       display: block; position: fixed; left: 0; bottom: 0; z-index: -1; pointer-events: none;
-      width: calc(50vw - 340px + 70px); aspect-ratio: 590 / 500; max-height: calc(100vh - 70px);
-      background: url('img/maialini-sfondo.jpg') left bottom / cover no-repeat;
-      -webkit-mask-image: linear-gradient(to right, #000 50%, rgba(0,0,0,.55) 74%, transparent 100%), linear-gradient(to top, #000 62%, transparent 100%);
-      mask-image: linear-gradient(to right, #000 50%, rgba(0,0,0,.55) 74%, transparent 100%), linear-gradient(to top, #000 62%, transparent 100%);
+      width: calc(var(--col-foto) + 24px); aspect-ratio: 370 / 500;
+      background: url('img/maialini-sfondo.jpg') 20% bottom / cover no-repeat;
+      -webkit-mask-image: linear-gradient(to right, #000 72%, transparent 100%), linear-gradient(to top, #000 62%, transparent 100%);
+      mask-image: linear-gradient(to right, #000 72%, transparent 100%), linear-gradient(to top, #000 62%, transparent 100%);
       -webkit-mask-composite: source-in; mask-composite: intersect;
     }
+
+    /* Casella "Fatturare a" a destra di ogni carico */
+    #list .liq-row { position: relative; padding-right: 306px; min-height: 190px; }
+    .liq-row .liq-fatt {
+      position: absolute; top: 0; right: 0; bottom: 0; width: 284px; margin: 0 !important; padding: 16px !important;
+      flex-direction: column; justify-content: center; gap: 10px !important; text-align: center;
+      border: none !important; border-left: 2px solid var(--text) !important; border-radius: 0 10px 10px 0 !important;
+      color: var(--text) !important;
+    }
+    .liq-fatt .lf-et { font-size: 13px; font-weight: 500; font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--text2); }
+    .liq-fatt .lf-nome { font-size: 24px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+    .liq-fatt.cess .lf-nome { color: #9A6010; }
+    .liq-fatt .lf-stato { display: inline-block !important; font-size: 14px; font-weight: 600; padding: 6px 14px; border-radius: 16px; }
+    .lf-stato.fatta { background: var(--green-bg); color: var(--green); border: 1px solid #B8DECA; }
+    .lf-stato.dafare { background: #C17B2A; color: #FFF; }
+    .lf-stato.attesa { background: #FFF; color: var(--text2); border: 1px solid var(--border); }
+
+    /* Trasferimenti: stato delle fatture nella stessa posizione */
+    .trasf-row:has(.trasf-lato) { position: relative; padding-right: 306px; min-height: 150px; }
+    .trasf-lato { position: absolute; top: 0; right: 0; bottom: 0; width: 284px; padding: 12px 14px; border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+    .trasf-lato > div { margin-top: 0 !important; }
   }
   @media (max-width: 999px) {
     .header { padding: 16px 14px 14px 104px;

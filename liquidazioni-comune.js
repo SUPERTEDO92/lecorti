@@ -97,6 +97,13 @@ function render() {
       const valoreCapo = (totLiqG && totCapiG) ? totLiqG / totCapiG : null;
       const noteRighe = righe.map(r => r.note).filter(Boolean);
 
+      // stato della fattura: nascosto (hidden), lo mostra solo la casella a destra di liquidazioni.html su PC
+      const fiorenzuola = (getSoccidaNome(u) || '').toUpperCase().includes('FIORENZUOLA');
+      const statoFatt = u.fattura_documento_id ? '<span class="lf-stato fatta" hidden>✓ Fatturato</span>'
+        : (fiorenzuola || u.data_uscita < DA_FATTURARE_DA) ? ''
+        : tuttiLiquidati ? '<span class="lf-stato dafare" hidden>Da fatturare</span>'
+        : '<span class="lf-stato attesa" hidden>In attesa della liquidazione</span>';
+
       let out = `<div class="liq-row">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong style="color:var(--text);font-size:16px;font-family:var(--mono);">${fmtDate(u.data_uscita)}</strong>${u.numero_ddt ? `<span style="font-size:20px;font-family:var(--mono);font-weight:600;color:var(--text);">Bolla n. ${u.numero_ddt}</span>` : ''}</div>
         ${(u.ddt_documento_id || u.liquidazione_documento_id || u.fattura_documento_id) ? `<div style="display:flex;gap:6px;margin-bottom:8px;">
@@ -111,7 +118,7 @@ function render() {
           </div>
           <div class="liq-macello">MACELLO: ${u.macello || '—'}</div>
         </div>
-        <div style="background:${u.cessionario ? '#FDF3E0' : '#F5F3EE'};border:0.5px solid ${u.cessionario ? '#F0C870' : 'var(--border)'};border-radius:var(--radius);padding:6px 10px;margin-bottom:8px;font-size:14px;font-weight:600;color:${u.cessionario ? '#9A6010' : 'var(--text3)'};display:flex;align-items:center;gap:6px;">📄 Fatturare a: ${u.cessionario || u.macello || '—'}</div>
+        <div class="liq-fatt${u.cessionario ? ' cess' : ''}" style="background:${u.cessionario ? '#FDF3E0' : '#F5F3EE'};border:0.5px solid ${u.cessionario ? '#F0C870' : 'var(--border)'};border-radius:var(--radius);padding:6px 10px;margin-bottom:8px;font-size:14px;font-weight:600;color:${u.cessionario ? '#9A6010' : 'var(--text3)'};display:flex;align-items:center;gap:6px;"><span class="lf-et">📄 Fatturare a:</span> <span class="lf-nome">${u.cessionario || u.macello || '—'}</span>${statoFatt}</div>
         <div class="liq-grid">
           <div class="lg"><div class="lg-label">Capi</div><div class="lg-val">${fmt(totCapiG)}</div></div>
           <div class="lg"><div class="lg-label">Kg tot.</div><div class="lg-val">${fmt(totKgG)}</div></div>
@@ -379,7 +386,7 @@ function trasfStatoFatture(t) {
     else if(trasfDaFatturare(t)) out += `<div style="margin-top:8px;background:#FDF3E0;border:0.5px solid #F0C870;border-radius:var(--radius);padding:6px 10px;font-size:14px;font-weight:600;color:#9A6010;display:flex;justify-content:space-between;align-items:center;gap:6px;"><span>🧾 Da fatturare a: ${escHtml(t.soccida_destinazione || '—')}</span><span style="font-family:var(--mono);">${fmt(t.valore, 2)} €</span></div>`;
     else if(t.valore == null) out += `<div class="liq-pending" style="font-size:12.5px;">⏳ Prezzo di vendita da definire — non fatturare ancora</div>`;
   }
-  return out;
+  return `<div class="trasf-lato">${out}</div>`;
 }
 function buildChipsTrasf() {
   const mesi = [...new Set(allTrasferimenti.map(t => t.data_trasferimento?.substring(0,7)).filter(Boolean))].sort().reverse();
