@@ -101,8 +101,8 @@ function render() {
       const fiorenzuola = (getSoccidaNome(u) || '').toUpperCase().includes('FIORENZUOLA');
       const statoFatt = u.fattura_documento_id ? '<span class="lf-stato fatta" hidden>✓ Fatturato</span>'
         : (fiorenzuola || u.data_uscita < DA_FATTURARE_DA) ? ''
-        : tuttiLiquidati ? '<span class="lf-stato dafare" hidden>Da fatturare</span>'
-        : '<span class="lf-stato attesa" hidden>In attesa della liquidazione</span>';
+        : tuttiLiquidati ? '<span class="lf-stato dafare" hidden>In attesa di fatturazione</span>'
+        : '<span class="lf-stato attesa" hidden>In attesa di liquidazione</span>';
 
       const soccidaSopra = !!window.SOCCIDA_SOPRA; // liquidazioni.html: soccida sopra i bottoni dei documenti
       let out = `<div class="liq-row">
