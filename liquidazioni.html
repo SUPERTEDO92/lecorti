@@ -132,6 +132,9 @@
     .liq-row .liq-fatt:has(.attesa) { background: #F6B9B1 !important; }
     .liq-fatt .lf-et { color: var(--text) !important; }
 
+    /* lo stato è già nella casella a destra: niente doppione sotto i numeri */
+    #list .liq-row:has(.lf-stato.attesa) .liq-pending { display: none; }
+
     /* Dati del carico più grandi */
     #list .liq-row > div:first-child strong { font-size: 20px !important; }
     #list .liq-row > div:first-child span { font-size: 24px !important; }
