@@ -16,6 +16,7 @@ const allevamenti = [
   { nome: 'AZ. AGRICOLA FESTA GIANFRANCO', indirizzo: 'Via Lunghe 11 — 25032 Chiari (BS) · UVAC: 8401', cod_asl: '052BS005/9', cod_parma: 'BS076', tag: null },
   { nome: 'AZ. AGRICOLA FESTA GIANFRANCO — Cascina CADEVILLA', indirizzo: 'Cascina Cadevilla snc — 24054 Calcio (BG) · 650 posti', cod_asl: '044BG011', cod_parma: 'BG212', tag: null },
   { nome: 'Allevamenti F.lli MORINI s.r.l.s. — Fraz. CAMPOBELLO', indirizzo: 'Torre de Negri (PV) · Loc. Bellaria 2 — 27049 Zenevredo', cod_asl: '158PV001/5', cod_parma: 'PV074', tag: null },
+  { nome: 'ALLEVAMENTI R&L di Gallotti Riccardo — Cascina CAMPOBELLO', indirizzo: "Allevamento: Cascina Campobello, Torre de' Negri (PV) · Sede: Via Armando Diaz 12, Fraz. San Lorenzo Mondinaro — 26040 Cella Dati (CR) · Soccidario dal 01/01/2027", piva: '13861200965', cod_asl: '—', cod_parma: '—', tag: null },
   { nome: 'SOC. AGRICOLA PIOPPETTE di Ferronato Maurizio e Lucy s.s.', indirizzo: "Via Ca' Morino 2 — 46040 Solferino (MN)", cod_asl: '063MN002', cod_parma: 'MN216', tag: null },
   { nome: 'SOC. AGRICOLA BARONCHELLI PIETRO E FIGLI', indirizzo: 'C.na Marcellino — Corte Palasio 26834 (LO)', cod_asl: '024LO015', cod_parma: 'MI121', tag: null },
   { nome: 'MIGLIORATI ALESSANDRO', indirizzo: 'Via Colombo, Fr. Corticelle — 25020 Dello (BS)', cod_asl: '066BS002', cod_parma: 'BS136', tag: null },
