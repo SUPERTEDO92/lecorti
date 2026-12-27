@@ -622,7 +622,7 @@
     <button class="nav-btn" onclick="showPage('macelli')">Macelli</button>
     <button class="nav-btn" onclick="showPage('calcolo')">🧮 Calcolo prezzo</button>
     <button class="nav-btn" onclick="transizioneSfoglio(this, () => showPage('rubrica'))">📋 Rubrica</button>
-    <button class="nav-btn" onclick="showPage('documentale')">📁 Documentale</button>
+    <button class="nav-btn" onclick="docCartella=null;showPage('documentale')">📁 Documentale</button>
     <button class="nav-btn" onclick="window.location.href='spostamenti.html'">🚗 Spostamenti</button>
   </div>
 </div>
@@ -651,10 +651,8 @@
 <div class="page" id="page-documentale">
   <img src="img/bg-home-piglets.jpg" alt="" class="bg-hero">
   <div style="padding:14px 14px 4px;">
-    <div style="font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:10px;">Manuali operativi · Biosicurezza · Documenti soccide · Normativa</div>
+    <div style="font-size:11px;color:var(--text3);font-family:var(--mono);" id="doc-sub">Una cartella per allevamento</div>
   </div>
-  <div class="filter-bar" id="doc-cat-chips" style="padding:0 14px;flex-direction:column;align-items:stretch;"></div>
-  <div class="filter-bar" id="doc-soccida-chips" style="padding:0 14px;display:none;flex-direction:column;align-items:stretch;"></div>
   <div id="documentale-list" style="padding:0 14px 20px;"><div class="loading">Caricamento...</div></div>
 </div>
 
@@ -6044,42 +6042,46 @@ window.addEventListener('hashchange', () => {
 // ── DOCUMENTALE — manuali operativi, moduli biosicurezza, documenti soccide, normativa ──
 // Tabella archivio_documenti: categoria/sottocategoria/titolo/descrizione/soccida_id/documento_id/scadenza
 // Inserimento sempre via Claude da chat (INSERT + push documento su lecorti-docs-tmp), nessun form in UI.
-let docCatFiltro = 'tutti';
-let docSoccidaFiltro = 'tutti';
-const DOC_CATEGORIE = { biosicurezza: 'Biosicurezza', manuali: 'Manuali operativi', soccide: 'Documenti soccide', normativa: 'Normativa e varie' };
+// Cartelle (Ruben 27/12/2026): una per allevamento con dentro TUTTI i suoi documenti, di qualsiasi categoria
+// (piano di biosicurezza, planimetrie, contratti…), poi le cartelle generali con i documenti senza allevamento.
+let docCartella = null; // null = elenco cartelle · numero = soccida_id · testo = categoria dei documenti generali
+const DOC_CATEGORIE = { biosicurezza: 'Biosicurezza', soccide: 'Documenti allevamento', normativa: 'Normativa e varie', manuali: 'Manuali operativi' };
+const DOC_GENERALI = { biosicurezza: 'Biosicurezza (cartelli, attestati, schede)', manuali: 'Manuali operativi', normativa: 'Normativa e varie', soccide: 'Altri documenti' };
 
-function setDocCat(cat) {
-  docCatFiltro = cat;
-  docSoccidaFiltro = 'tutti';
+function apriCartellaDoc(c) {
+  docCartella = c;
   renderDocumentale();
-}
-function setDocSoccida(id) {
-  docSoccidaFiltro = id;
-  renderDocumentale();
+  window.scrollTo(0,0);
 }
 
 function renderDocumentale() {
-  // Chip categoria
-  const catChips = ['tutti', ...Object.keys(DOC_CATEGORIE)];
-  document.getElementById('doc-cat-chips').innerHTML = catChips.map(c =>
-    `<div class="chip ${docCatFiltro === c ? 'active' : ''}" style="text-align:center;padding:8px 10px;" onclick="setDocCat('${c}')">${c === 'tutti' ? 'Tutti' : DOC_CATEGORIE[c]}</div>`
-  ).join('');
+  const el = document.getElementById('documentale-list');
+  const nomeSoc = id => allSoccide.find(s => s.id === id)?.nome || 'Allevamento ' + id;
+  const etichetta = t => `<div style="margin:16px 0 8px;font-size:10px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:.1em;">${t}</div>`;
 
-  let lista = [...allArchivioDoc];
-  if(docCatFiltro !== 'tutti') lista = lista.filter(d => d.categoria === docCatFiltro);
-
-  // Chip soccida — solo quando la categoria è "soccide"
-  const soccidaChipsEl = document.getElementById('doc-soccida-chips');
-  if(docCatFiltro === 'soccide') {
-    const socIds = [...new Set(allArchivioDoc.filter(d => d.categoria === 'soccide' && d.soccida_id).map(d => d.soccida_id))];
-    const socNomi = socIds.map(id => allSoccide.find(s => s.id === id)).filter(Boolean).sort((a,b) => a.nome.localeCompare(b.nome));
-    soccidaChipsEl.style.display = socNomi.length ? 'flex' : 'none';
-    soccidaChipsEl.innerHTML = `<div class="chip ${docSoccidaFiltro === 'tutti' ? 'active' : ''}" style="text-align:center;padding:8px 10px;" onclick="setDocSoccida('tutti')">Tutte</div>` +
-      socNomi.map(s => `<div class="chip ${docSoccidaFiltro == s.id ? 'active' : ''}" style="text-align:center;padding:8px 10px;" onclick="setDocSoccida(${s.id})">${s.nome}</div>`).join('');
-    if(docSoccidaFiltro !== 'tutti') lista = lista.filter(d => d.soccida_id == docSoccidaFiltro);
-  } else {
-    soccidaChipsEl.style.display = 'none';
+  if(docCartella === null) {
+    document.getElementById('doc-sub').textContent = 'Una cartella per allevamento';
+    const conta = n => n + (n === 1 ? ' documento' : ' documenti');
+    const card = (arg, nome, n) => `<div class="soccida-card" onclick="apriCartellaDoc(${arg})">
+      <div style="font-size:18px;">📁</div>
+      <div class="soc-main"><div class="soc-nome">${nome}</div><div class="soc-meta">${conta(n)}</div></div>
+      <span class="soc-arrow">›</span>
+    </div>`;
+    const ids = [...new Set(allArchivioDoc.filter(d => d.soccida_id).map(d => d.soccida_id))].sort((a,b) => nomeSoc(a).localeCompare(nomeSoc(b)));
+    const gen = Object.keys(DOC_GENERALI).map(c => [c, allArchivioDoc.filter(d => !d.soccida_id && d.categoria === c).length]).filter(x => x[1]);
+    if(!ids.length && !gen.length) {
+      el.innerHTML = '<div class="empty" style="padding:40px 0;text-align:center;color:var(--text3);">Nessun documento.</div>';
+      return;
+    }
+    el.innerHTML =
+      (ids.length ? etichetta('Allevamenti') + '<div style="display:flex;flex-direction:column;gap:6px;">' + ids.map(id => card(id, nomeSoc(id), allArchivioDoc.filter(d => d.soccida_id === id).length)).join('') + '</div>' : '') +
+      (gen.length ? etichetta('Documenti generali') + '<div style="display:flex;flex-direction:column;gap:6px;">' + gen.map(([c,n]) => card(`'${c}'`, DOC_GENERALI[c], n)).join('') + '</div>' : '');
+    return;
   }
+
+  const diSoccida = typeof docCartella === 'number';
+  const lista = allArchivioDoc.filter(d => diSoccida ? d.soccida_id === docCartella : (!d.soccida_id && d.categoria === docCartella));
+  document.getElementById('doc-sub').textContent = diSoccida ? 'Tutti i documenti dell\'allevamento' : 'Documenti generali';
 
   lista.sort((a,b) => {
     if(a.scadenza && b.scadenza) return a.scadenza.localeCompare(b.scadenza);
@@ -6088,14 +6090,8 @@ function renderDocumentale() {
     return a.titolo.localeCompare(b.titolo);
   });
 
-  if(!lista.length) {
-    document.getElementById('documentale-list').innerHTML = '<div class="empty" style="padding:40px 0;text-align:center;color:var(--text3);">Nessun documento in questa categoria.</div>';
-    return;
-  }
-
   const oggi = new Date().toISOString().split('T')[0];
-  const html = lista.map(d => {
-    const soc = d.soccida_id ? allSoccide.find(s => s.id === d.soccida_id) : null;
+  const scheda = d => {
     let scadenzaBadge = '';
     if(d.scadenza) {
       const scaduta = d.scadenza < oggi;
@@ -6112,16 +6108,22 @@ function renderDocumentale() {
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:11px;color:var(--text2);">
         ${d.sottocategoria ? `<span style="background:var(--bg2);border-radius:8px;padding:2px 8px;">${d.sottocategoria}</span>` : ''}
-        ${soc ? `<span style="background:var(--bg2);border-radius:8px;padding:2px 8px;">${soc.nome}</span>` : ''}
       </div>
       <!-- descrizione non mostrata (Ruben 10/11/2026: basta il titolo, il contenuto si vede nel PDF). Resta nel DB. -->
       ${d.documento_id
         ? `<button onclick="apriDocumento(${d.documento_id})" style="background:var(--bg2);border:0.5px solid var(--border);border-radius:10px;padding:5px 12px;font-size:11px;color:var(--text2);cursor:pointer;font-family:var(--font);">📄 Apri documento</button>`
         : `<div style="font-size:11px;color:var(--text3);font-style:italic;">Documento non ancora caricato</div>`}
     </div>`;
-  }).join('');
+  };
 
-  document.getElementById('documentale-list').innerHTML = html;
+  const testata = `<button onclick="apriCartellaDoc(null)" style="background:none;border:none;font-size:13px;color:var(--text2);cursor:pointer;font-family:var(--font);padding:8px 8px 8px 0;">← Tutte le cartelle</button>
+    <div style="font-size:18px;font-weight:600;margin:2px 0 10px;">📁 ${diSoccida ? nomeSoc(docCartella) : DOC_GENERALI[docCartella]}</div>`;
+  el.innerHTML = testata + (diSoccida
+    ? Object.keys(DOC_CATEGORIE).map(c => {
+        const docs = lista.filter(d => d.categoria === c);
+        return docs.length ? etichetta(DOC_CATEGORIE[c]) + docs.map(scheda).join('') : '';
+      }).join('')
+    : lista.map(scheda).join(''));
 }
 
 // ── ARCHIVIO ──
