@@ -3530,11 +3530,11 @@ function buildTrasfTipoFilters() {
   ).join('');
 }
 
-// Da fatturare: stessa regola di liquidazioni.html (trasfDaFatturare) — vendite con prezzo
-// definito ma senza fattura di vendita collegata, dal 01/07/2026
+// Da fatturare: stessa regola di liquidazioni.html (trasfDaFatturare) — vendite (es. MONASTEROLO → FAPPANI)
+// senza fattura di vendita collegata, anche se manca ancora il prezzo, dal 01/07/2026
 let trasfDaFatturareFiltro = false;
 function trasfDaFatturare(t) {
-  return t.tipo === 'VENDITA' && t.valore != null && !t.fattura_vendita_documento_id && t.data_trasferimento >= STORICO_DA_FATTURARE_DA;
+  return t.tipo === 'VENDITA' && !t.fattura_vendita_documento_id && t.data_trasferimento >= STORICO_DA_FATTURARE_DA;
 }
 function toggleTrasfDaFatturare() {
   trasfDaFatturareFiltro = !trasfDaFatturareFiltro;
@@ -3552,10 +3552,10 @@ function setTrasfTipoFilter(val, el) {
 function buildTrasfFilters() {
   const mesi = [...new Set(allTrasferimenti.map(t => t.data_trasferimento?.substring(0,7)).filter(Boolean))].sort().reverse();
   const nomiBrevi = ['','Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
-  let html = `<button class="filter-chip active" onclick="setTrasfFilter('tutti',this)">Tutti</button>`;
+  let html = `<button class="filter-chip${trasfFilter === 'tutti' ? ' active' : ''}" onclick="setTrasfFilter('tutti',this)">Tutti</button>`;
   html += mesi.map(m => {
     const [y,mo] = m.split('-');
-    return `<button class="filter-chip" onclick="setTrasfFilter('${m}',this)">${nomiBrevi[parseInt(mo)]} ${y}</button>`;
+    return `<button class="filter-chip${trasfFilter === m ? ' active' : ''}" onclick="setTrasfFilter('${m}',this)">${nomiBrevi[parseInt(mo)]} ${y}</button>`;
   }).join('');
   document.getElementById('trasf-filters').innerHTML = html;
 }
@@ -3677,6 +3677,7 @@ function renderTrasferimenti() {
           <div class="tc"><div class="tc-label">uscita €/capo</div><div class="tc-val green">${t.valore && t.capi ? fmt(t.valore/t.capi,2)+' €' : '—'}</div></div>
           <div class="tc"><div class="tc-label">margine €/capo</div><div class="tc-val" style="color:${margine == null ? 'var(--text2)' : margine >= 0 ? 'var(--green)' : '#B0453A'};font-weight:600;">${margine != null && t.capi ? fmt(margine/t.capi,2)+' €' : '—'}</div></div>
         </div>` : ''}
+        ${trasfDaFatturare(t) ? `<div style="margin-top:8px;background:#FDF3E0;border:0.5px solid #F0C870;border-radius:var(--radius);padding:6px 10px;font-size:12.5px;font-weight:600;color:#9A6010;display:flex;justify-content:space-between;gap:6px;"><span>🧾 Da fatturare a: ${escHtml(t.soccida_destinazione || '—')}</span><span style="font-family:var(--mono);">${t.valore != null ? fmt(t.valore,2)+' €' : 'manca il prezzo'}</span></div>` : ''}
         ${isVend
           ? `<div style="display:flex;gap:6px;margin-top:6px;">
               <button onclick="apriCostoAcquisto(${t.id},'costo_acquisto')" title="Modifica prezzo ingresso" style="flex:1;padding:7px;background:${t.costo_acquisto ? 'var(--bg2)' : 'var(--amber-bg)'};color:${t.costo_acquisto ? 'var(--text2)' : 'var(--amber)'};border:0.5px solid ${t.costo_acquisto ? 'var(--border)' : '#F0DC8A'};border-radius:var(--radius);font-size:11px;font-family:var(--font);font-weight:500;cursor:pointer;">${t.costo_acquisto ? '✎ Modifica prezzo ingresso' : '+ Prezzo ingresso'}</button>
@@ -3693,7 +3694,7 @@ function renderTrasferimenti() {
 
   buildTrasfFilters();
   buildTrasfTipoFilters();
-  document.getElementById('trasf-list').innerHTML = html || `<div class="empty">Nessun movimento per questo filtro.</div>`;
+  document.getElementById('trasf-list').innerHTML = html || `<div class="empty">${trasfDaFatturareFiltro ? 'Nessuna vendita da fatturare.' : 'Nessun movimento per questo filtro.'}</div>`;
 }
 
 // ── COSTO ACQUISTO / PREZZO VENDITA (ingresso/uscita) ──

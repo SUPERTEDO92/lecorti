@@ -347,9 +347,9 @@ function trasfInterno(t) {
   return allSoccide.some(s => s.nome === t.soccida_partenza);
 }
 
-// Vendita con prezzo definito ma senza fattura di vendita collegata
+// Vendita (es. MONASTEROLO → FAPPANI) senza fattura di vendita collegata, anche se manca ancora il prezzo
 function trasfDaFatturare(t) {
-  return t.tipo === 'VENDITA' && t.valore != null && !t.fattura_vendita_documento_id && t.data_trasferimento >= DA_FATTURARE_DA;
+  return t.tipo === 'VENDITA' && !t.fattura_vendita_documento_id && t.data_trasferimento >= DA_FATTURARE_DA;
 }
 
 function toggleTrasfDaFatturare() {
@@ -384,7 +384,7 @@ function trasfStatoFatture(t) {
   else out += `<div class="liq-pending" style="font-size:12.5px;">⏳ Prezzo di acquisto ancora da definire</div>`;
   if(isVend) {
     if(t.fattura_vendita_documento_id) out += `<div class="liq-netto"><div class="liq-netto-label" style="font-size:12px;">✓ Fattura di vendita emessa</div></div>`;
-    else if(trasfDaFatturare(t)) out += `<div style="margin-top:8px;background:#FDF3E0;border:0.5px solid #F0C870;border-radius:var(--radius);padding:6px 10px;font-size:14px;font-weight:600;color:#9A6010;display:flex;justify-content:space-between;align-items:center;gap:6px;"><span>🧾 Da fatturare a: ${escHtml(t.soccida_destinazione || '—')}</span><span style="font-family:var(--mono);">${fmt(t.valore, 2)} €</span></div>`;
+    else if(t.valore != null && trasfDaFatturare(t)) out += `<div style="margin-top:8px;background:#FDF3E0;border:0.5px solid #F0C870;border-radius:var(--radius);padding:6px 10px;font-size:14px;font-weight:600;color:#9A6010;display:flex;justify-content:space-between;align-items:center;gap:6px;"><span>🧾 Da fatturare a: ${escHtml(t.soccida_destinazione || '—')}</span><span style="font-family:var(--mono);">${fmt(t.valore, 2)} €</span></div>`;
     else if(t.valore == null) out += `<div class="liq-pending" style="font-size:12.5px;">⏳ Prezzo di vendita da definire — non fatturare ancora</div>`;
   }
   return `<div class="trasf-lato">${out}</div>`;
@@ -449,6 +449,7 @@ function renderTrasf() {
     .sort((a,b) => b.data_trasferimento.localeCompare(a.data_trasferimento));
   if(filtroMeseTrasf !== 'tutti') lista = lista.filter(t => t.data_trasferimento.startsWith(filtroMeseTrasf));
   if(filtroTipoTrasf !== 'tutti') lista = lista.filter(t => t.tipo === filtroTipoTrasf);
+  if(filtroTrasfDaFatturare) lista = lista.filter(trasfDaFatturare);
 
   const totCapi = lista.reduce((s,t) => s+(t.capi||0), 0);
   const totKg = lista.reduce((s,t) => s+(t.kg||0), 0);
@@ -460,7 +461,7 @@ function renderTrasf() {
     <div class="sum-box"><div class="sum-label">da fatturare</div><div class="sum-val${daFatt.length ? '' : ' green'}">${daFatt.length}</div></div>`;
 
   if(!lista.length) {
-    document.getElementById('list-trasf').innerHTML = `<div class="empty">Nessun movimento nel periodo selezionato.</div>`;
+    document.getElementById('list-trasf').innerHTML = `<div class="empty">${filtroTrasfDaFatturare ? 'Nessuna vendita da fatturare.' : 'Nessun movimento nel periodo selezionato.'}</div>`;
     return;
   }
 
