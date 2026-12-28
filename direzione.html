@@ -658,7 +658,7 @@ function gruppoPenale(c) {
 let CARICHI = [];      // uscite arricchite
 let ACQUISTI = [];     // righe ACQUISTO di trasferimenti
 let SOCCIDE = [];
-let ANNO = 'tutti';
+let ANNO = '2026';      // la pagina si apre (e si ricarica) sempre sul 2026: prima tornava su "Tutto", che comprende dicembre 2025 (Ruben 28/12/2026)
 let PAGINA = 'home';
 let ORDINE = 'capi';
 let ALLEVA_APERTO = null;
@@ -685,6 +685,11 @@ async function loadAll() {
     sb('trasferimenti', '?select=lotto_id,tipo,data_trasferimento,soccida_destinazione,capi,kg&tipo=in.(TRASFERIMENTO,VENDITA)&lotto_id=not.is.null'),
     sb('mortalita', '?select=lotto_id,capi_morti,data_evento'),
   ]);
+  // una lettura fallita = niente totali parziali a schermo, solo l'avviso con "Riprova"
+  if ((window._sbErroriTab || []).length) {
+    document.getElementById('loading').innerHTML = `<div>⚠ Dati non letti per intero (${escHtml([...new Set(window._sbErroriTab)].join(', '))}).<br>I totali non vengono mostrati per non dare numeri sbagliati.</div><button class="anno-btn active" style="margin-top:14px" onclick="location.reload()">Riprova</button>`;
+    return;
+  }
   SVEZZ = { lotti, ingressi, ingressiAll: ingressi, uscTrasf, uscite, mortalita };
   // mappe (documentale, categoria soccide) e stalle per la vista "Mappa e capienza" (01/12/2026)
   try {
@@ -729,9 +734,9 @@ async function loadAll() {
     })
     .filter(u => !ESCLUSE.includes(u.alleva) && u.capi > 0);
 
-  const anni = [...new Set(CARICHI.map(c => c.anno))].sort();
+  const anni = [...new Set(CARICHI.map(c => c.anno))].sort().reverse();
   document.getElementById('anni').innerHTML =
-    ['tutti', ...anni].map(a => `<button class="anno-btn ${a === ANNO ? 'active' : ''}" onclick="setAnno('${a}')">${a === 'tutti' ? 'Tutto' : a}</button>`).join('');
+    [...anni, 'tutti'].map(a => `<button class="anno-btn ${a === ANNO ? 'active' : ''}" onclick="setAnno('${a}')">${a === 'tutti' ? 'Tutto' : a}</button>`).join('');
 
   // colori stabili per allevamento (in ordine di capi venduti)
   Object.entries(somma(CARICHI, c => c.alleva)).sort((a, b) => b[1].capi - a[1].capi).forEach(([n]) => colore(n));
