@@ -235,6 +235,8 @@ async function compitiNuovo() {
     <div class="car-f"><label>A chi</label><div class="car-tipi">${resps.map((r, i) => radio('cmp-resp', r.codice, r.nome, 'g', i === 0)).join('')}</div></div>
     <div class="car-f"><label>Cosa</label><div class="car-tipi">${_CMP_VOCI.map((v, i) => radio('cmp-voce', v[0], v[1], v[2], i === 0)).join('')}</div></div>
     <div class="car-f"><label>Soccida</label><select id="cmp-soc"></select></div>
+    <div class="car-f" id="cmp-blocco-mac"><label>Macello di destinazione</label><select id="cmp-mac" onchange="_cmpMacUi()"><option value="">— scegli —</option>${CAR_MACELLI_BASE.map(m => `<option>${_cmpE(m)}</option>`).join('')}<option value="ALTRO">Altro (scrivi)</option></select>
+      <input id="cmp-mac-altro" placeholder="nome del macello" maxlength="80" autocomplete="off" style="display:none;margin-top:6px"></div>
     <div class="car-f2">
       <div class="car-f"><label>Giorno</label><input type="date" id="cmp-data" min="${_cmpOggi()}" value="${domani}"></div>
       <div class="car-f"><label>Ora (facoltativa)</label><input type="time" id="cmp-ora"></div>
@@ -253,6 +255,7 @@ function _cmpModUi(tocco) {
   document.querySelectorAll('#cmp-ov .car-tipi label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
   const altro = _cmpModVal('cmp-voce') === 'ALTRO';
   document.getElementById('cmp-blocco-cam').style.display = altro ? 'none' : '';
+  document.getElementById('cmp-blocco-mac').style.display = _cmpModVal('cmp-voce') === 'GRASSI' ? '' : 'none';
   document.getElementById('cmp-note-lab').textContent = altro ? 'Cosa deve fare' : 'Note (facoltative)';
   if (tocco && tocco.name !== 'cmp-resp') return;
   const sel = document.getElementById('cmp-soc'), prima = sel.value;
@@ -262,6 +265,8 @@ function _cmpModUi(tocco) {
   sel.value = prima;
 }
 
+function _cmpMacUi() { document.getElementById('cmp-mac-altro').style.display = document.getElementById('cmp-mac').value === 'ALTRO' ? '' : 'none'; }
+
 // errore dentro la finestra: l'avviso in basso coprirebbe il bottone Assegna
 function _cmpModErr(m) { const e = document.getElementById('cmp-err'); if (e) { e.textContent = m; e.style.display = m ? '' : 'none'; } }
 
@@ -269,6 +274,8 @@ async function compitiSalva() {
   const g = x => document.getElementById(x).value.trim();
   const voce = _cmpModVal('cmp-voce'), altro = voce === 'ALTRO';
   if (!altro && !g('cmp-soc')) return _cmpModErr('Scegli la soccida');
+  const mac = voce !== 'GRASSI' ? null : g('cmp-mac') === 'ALTRO' ? g('cmp-mac-altro').toUpperCase() : g('cmp-mac');
+  if (voce === 'GRASSI' && !mac) return _cmpModErr('Scegli il macello');
   if (!g('cmp-data')) return _cmpModErr('Manca il giorno');
   if (altro && !g('cmp-note')) return _cmpModErr('Scrivi cosa deve fare');
   const resp = _cmpModVal('cmp-resp'), nome = (Compiti.modResp.find(r => r.codice === resp) || {}).nome;
@@ -276,7 +283,7 @@ async function compitiSalva() {
   const b = document.getElementById('cmp-salva'); b.disabled = true; b.textContent = 'Invio…';
   try {
     const r = await _cmpRpc('compito_crea', {
-      p_responsabile: resp, p_voce: voce, p_soccida_id: g('cmp-soc') ? +g('cmp-soc') : null, p_data: g('cmp-data'),
+      p_responsabile: resp, p_voce: voce, p_soccida_id: g('cmp-soc') ? +g('cmp-soc') : null, p_data: g('cmp-data'), p_destinazione: mac,
       p_ora: g('cmp-ora') || null, p_camion: altro ? null : Math.max(1, +g('cmp-cam') || 1), p_note: g('cmp-note') || null,
     });
     if (!r || !r.id) throw new Error('compito non salvato');
