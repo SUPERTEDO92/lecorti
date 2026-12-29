@@ -2,6 +2,7 @@
 // Ruben dice a Claude in chat i lavori della settimana dopo (carichi, trasferimenti, altro): Claude li scrive
 // nella tabella `compiti` e al responsabile arriva una notifica sul telefono. Lui tocca "Confermo" e a Ruben
 // arriva la conferma. Carichi e trasferimenti spariscono da soli quando entrano le bolle.
+// Dal 29/12/2026 Ruben li inserisce anche da index.html ("+ Nuovo compito", RPC compito_crea / compito_annulla).
 // Usato da samuele.html, claudio.html (responsabili) e index.html (Ruben, vede tutti).
 // Serve lecorti-shared.js prima (SUPABASE_URL, SB_H, sb, escHtml, showToast) e /sw.js per le notifiche.
 const VAPID_PUBLIC = 'BKvVobEKtmsEbdibTUJwwDVcGfldUJRxefwwfX38_yBCJ8HFS2Gc-JClbhv963dP01JZD4T8Wr_jFUZJQ-xNcTY';
@@ -39,6 +40,8 @@ const Compiti = { resp: null, lista: [], responsabili: [], caricati: false, el: 
   .cmp-chip { font-size:11px; padding:3px 9px; border-radius:20px; font-weight:500; white-space:nowrap; }
   .cmp-chip.ok { background:var(--green-bg); color:var(--green); }
   .cmp-chip.att { background:var(--amber-bg); color:var(--amber); }
+  .cmp-nuovo { width:100%; margin-bottom:12px; padding:13px; font-size:15px; }
+  .cmp-btn.rosso { background:var(--red-bg); color:var(--red); padding:6px 12px; font-size:12.5px; margin-left:auto; }
   .cmp-chip.resp { background:var(--bg2); color:var(--text2); }
   `;
   const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
@@ -116,7 +119,8 @@ function _cmpMeta(c) {
 function _cmpCard(c) {
   const ruben = Compiti.resp === 'RUBEN';
   const nomeResp = (Compiti.responsabili.find(r => r.codice === c.responsabile) || {}).nome || c.responsabile;
-  const tipo = c.tipo === 'CARICO' ? '🚚 Carico' : c.tipo === 'TRASFERIMENTO' ? '🔁 Trasferimento' : '📋';
+  const arrivo = c.sottotipo === 'ARRIVO';
+  const tipo = arrivo ? '📥 Arrivo' : c.sottotipo === 'PICCOLI' ? '🐷 Carico piccoli' : c.sottotipo === 'GRASSI' ? '🐖 Carico grassi' : c.tipo === 'CARICO' ? '🚚 Carico' : c.tipo === 'TRASFERIMENTO' ? '🔁 Trasferimento' : '📋';
   let azioni = '';
   if (c.stato === 'DA_CONFERMARE') {
     azioni = ruben ? `<span class="cmp-chip att">⏳ ${_cmpE(nomeResp)} non ha ancora confermato</span>`
@@ -126,9 +130,10 @@ function _cmpCard(c) {
     azioni = `<span class="cmp-chip ok">✓ Confermato${ruben ? ' da ' + _cmpE(nomeResp) : ''}${quando ? ' il ' + quando : ''}</span>`;
   }
   if (c.tipo === 'ALTRO' && !ruben) azioni += `<button class="cmp-btn sec" onclick="compitiFatto(${c.id}, this)">Fatto</button>`;
-  if (c.tipo !== 'ALTRO') azioni += `<span class="cmp-chip resp">si chiude con la bolla</span>`;
+  if (c.tipo !== 'ALTRO' || arrivo) azioni += `<span class="cmp-chip resp">si chiude con la bolla</span>`;
+  if (ruben) azioni += `<button class="cmp-btn rosso" onclick="compitiAnnulla(${c.id}, this)">Annulla</button>`;
   return `<div class="cmp-card${c.stato === 'DA_CONFERMARE' ? ' da-confermare' : ''}" id="cmp-${c.id}">
-      <div class="cmp-ora">${c.ora ? _cmpOra(c.ora) : '—'}<small>${c.tipo === 'ALTRO' ? '' : tipo.split(' ')[0]}</small></div>
+      <div class="cmp-ora">${c.ora ? _cmpOra(c.ora) : '—'}<small>${c.tipo === 'ALTRO' && !arrivo ? '' : tipo.split(' ')[0]}</small></div>
       <div class="cmp-main">
         <div class="cmp-tit">${_cmpE(c.titolo)}</div>
         <div class="cmp-meta">${_cmpMeta(c)}${ruben ? ` · <b>${_cmpE(nomeResp)}</b>` : ''}</div>
@@ -153,6 +158,7 @@ function compitiRender(el) {
     ['Più avanti', c => c.data >= lunDopo],
   ];
   let html = `<div id="cmp-notif"></div>`;
+  if (Compiti.resp === 'RUBEN') html += `<button class="cmp-btn cmp-nuovo" onclick="compitiNuovo()">+ Nuovo compito</button>`;
   if (!Compiti.lista.length) html += `<div class="empty">Nessun lavoro in programma. ✓</div>`;
   for (const [titolo, f] of gruppi) {
     const righe = Compiti.lista.filter(f);
@@ -198,6 +204,103 @@ async function compitiFatto(id, btn) {
   } catch (e) {
     if (typeof showToast === 'function') showToast('Errore: ' + (e.message || e), false);
   }
+  compitiRender();
+}
+
+// ── NUOVO COMPITO DA INDEX (29/12/2026, Ruben: carico grassi o piccoli, arrivo, soccida, orario, note) ──
+// Stessa finestra del calendario carichi (classi .car-*, da carichi.js, caricato in index.html).
+const _CMP_VOCI = [['GRASSI', '🐖 Carico grassi', 'g'], ['PICCOLI', '🐷 Carico piccoli', 's'], ['ARRIVO', '📥 Arrivo', 'v'], ['ALTRO', '📋 Altro', 'i']];
+
+async function compitiNuovo() {
+  if (document.getElementById('cmp-ov')) return;
+  const ov = document.createElement('div');
+  ov.className = 'car-ov'; ov.id = 'cmp-ov';
+  ov.onclick = e => { if (e.target === ov) compitiNuovoChiudi(); };
+  ov.innerHTML = '<div class="car-mod"><div class="loading">Caricamento...</div></div>';
+  document.body.appendChild(ov);
+  const [resps, soccide] = await Promise.all([
+    sb('compiti_responsabili', '?codice=neq.RUBEN&select=codice,nome,soccide&order=nome.desc'),
+    sb('soccide', '?attiva=eq.true&select=id,nome&order=nome'),
+  ]);
+  if (!resps.length || !soccide.length) {
+    compitiNuovoChiudi();
+    if (typeof showToast === 'function') showToast('Senza rete non si può inserire, riprova', false);
+    return;
+  }
+  Compiti.modResp = resps; Compiti.modSoc = soccide;
+  const domani = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return _cmpIso(d); })();
+  const radio = (nome, val, testo, cls, on) => `<label class="${cls}${on ? ' on' : ''}"><input type="radio" name="${nome}" value="${_cmpE(val)}"${on ? ' checked' : ''} onchange="_cmpModUi(this)">${_cmpE(testo)}</label>`;
+  ov.innerHTML = `<div class="car-mod">
+    <h3>Nuovo compito<button onclick="compitiNuovoChiudi()" aria-label="Chiudi">×</button></h3>
+    <div class="car-f"><label>A chi</label><div class="car-tipi">${resps.map((r, i) => radio('cmp-resp', r.codice, r.nome, 'g', i === 0)).join('')}</div></div>
+    <div class="car-f"><label>Cosa</label><div class="car-tipi">${_CMP_VOCI.map((v, i) => radio('cmp-voce', v[0], v[1], v[2], i === 0)).join('')}</div></div>
+    <div class="car-f"><label>Soccida</label><select id="cmp-soc"></select></div>
+    <div class="car-f2">
+      <div class="car-f"><label>Giorno</label><input type="date" id="cmp-data" min="${_cmpOggi()}" value="${domani}"></div>
+      <div class="car-f"><label>Ora (facoltativa)</label><input type="time" id="cmp-ora"></div>
+    </div>
+    <div class="car-f" id="cmp-blocco-cam"><label>Camion</label><input type="number" id="cmp-cam" min="1" max="20" inputmode="numeric" value="1"></div>
+    <div class="car-f"><label id="cmp-note-lab">Note (facoltative)</label><textarea id="cmp-note" rows="3" maxlength="1000"></textarea></div>
+    <div class="car-err" id="cmp-err" style="display:none"></div>
+    <div class="car-mod-az"><button class="car-btn" id="cmp-salva" onclick="compitiSalva()">Assegna</button></div></div>`;
+  _cmpModUi();
+}
+function compitiNuovoChiudi() { const o = document.getElementById('cmp-ov'); if (o) o.remove(); }
+function _cmpModVal(n) { return (document.querySelector(`#cmp-ov input[name="${n}"]:checked`) || {}).value; }
+
+// prima le soccide del responsabile scelto, poi tutte le altre
+function _cmpModUi(tocco) {
+  document.querySelectorAll('#cmp-ov .car-tipi label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+  const altro = _cmpModVal('cmp-voce') === 'ALTRO';
+  document.getElementById('cmp-blocco-cam').style.display = altro ? 'none' : '';
+  document.getElementById('cmp-note-lab').textContent = altro ? 'Cosa deve fare' : 'Note (facoltative)';
+  if (tocco && tocco.name !== 'cmp-resp') return;
+  const sel = document.getElementById('cmp-soc'), prima = sel.value;
+  const sue = (Compiti.modResp.find(r => r.codice === _cmpModVal('cmp-resp')) || {}).soccide || [];
+  const opz = l => l.map(s => `<option value="${s.id}">${_cmpE(s.nome)}</option>`).join('');
+  sel.innerHTML = `<option value="">— scegli —</option>${opz(Compiti.modSoc.filter(s => sue.includes(s.nome)))}<optgroup label="Altre soccide">${opz(Compiti.modSoc.filter(s => !sue.includes(s.nome)))}</optgroup>`;
+  sel.value = prima;
+}
+
+// errore dentro la finestra: l'avviso in basso coprirebbe il bottone Assegna
+function _cmpModErr(m) { const e = document.getElementById('cmp-err'); if (e) { e.textContent = m; e.style.display = m ? '' : 'none'; } }
+
+async function compitiSalva() {
+  const g = x => document.getElementById(x).value.trim();
+  const voce = _cmpModVal('cmp-voce'), altro = voce === 'ALTRO';
+  if (!altro && !g('cmp-soc')) return _cmpModErr('Scegli la soccida');
+  if (!g('cmp-data')) return _cmpModErr('Manca il giorno');
+  if (altro && !g('cmp-note')) return _cmpModErr('Scrivi cosa deve fare');
+  const resp = _cmpModVal('cmp-resp'), nome = (Compiti.modResp.find(r => r.codice === resp) || {}).nome;
+  _cmpModErr('');
+  const b = document.getElementById('cmp-salva'); b.disabled = true; b.textContent = 'Invio…';
+  try {
+    const r = await _cmpRpc('compito_crea', {
+      p_responsabile: resp, p_voce: voce, p_soccida_id: g('cmp-soc') ? +g('cmp-soc') : null, p_data: g('cmp-data'),
+      p_ora: g('cmp-ora') || null, p_camion: altro ? null : Math.max(1, +g('cmp-cam') || 1), p_note: g('cmp-note') || null,
+    });
+    if (!r || !r.id) throw new Error('compito non salvato');
+    compitiNuovoChiudi();
+    showToast(`✓ Compito assegnato a ${nome}`, true);
+    Compiti.evidenzia = r.id;
+    await compitiCarica('RUBEN');
+    compitiRender();
+  } catch (e) {
+    b.disabled = false; b.textContent = 'Assegna';
+    let m = e.message || ''; try { m = JSON.parse(m).message || m; } catch (_) { /* testo semplice */ }
+    _cmpModErr('Non salvato: ' + m);
+  }
+}
+
+async function compitiAnnulla(id, btn) {
+  const c = Compiti.lista.find(x => x.id === id);
+  if (!c || !confirm(`Annullare "${c.titolo}" di ${_cmpGiornoLungo(c.data)}? Sparisce anche al responsabile, che non riceve nessun avviso.`)) return;
+  if (btn) btn.disabled = true;
+  try {
+    await _cmpRpc('compito_annulla', { p_id: id });
+    Compiti.lista = Compiti.lista.filter(x => x.id !== id);
+    showToast('Compito annullato', true);
+  } catch (e) { showToast('Errore, riprova', false); }
   compitiRender();
 }
 
